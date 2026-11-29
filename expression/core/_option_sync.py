@@ -115,9 +115,48 @@ def starmap[*P, TResult](option: Option[tuple[*P]], mapper: Callable[[Unpack[P]]
     return option.starmap(mapper)
 
 
-def or_else[TSource, TResult](option: Option[TSource], if_none: Option[TResult]) -> Option[TSource | TResult]:
-    """Return the first present option, allowing a different fallback type."""
-    return option.or_else(if_none)
+class _OrElse[TOption: Some[object] | Nothing]:
+    def __init__(self, if_none: TOption) -> None:
+        self._if_none = if_none
+
+    @overload
+    def __call__[TSource](self, source: Some[TSource]) -> Some[TSource]: ...
+
+    @overload
+    def __call__(self, source: Nothing) -> TOption: ...
+
+    @overload
+    def __call__[TSource](self, source: Option[TSource]) -> Some[TSource] | TOption: ...
+
+    def __call__[TSource](self, source: Option[TSource]) -> Some[TSource] | TOption:
+        return source.or_else(self._if_none)
+
+
+def or_else[TOption: Some[object] | Nothing](if_none: TOption) -> _OrElse[TOption]:
+    """Return an operation keeping a present option or returning the fallback option."""
+    return _OrElse(if_none)
+
+
+class _OrElseWith[TOption: Some[object] | Nothing]:
+    def __init__(self, if_none: Callable[[], TOption]) -> None:
+        self._if_none = if_none
+
+    @overload
+    def __call__[TSource](self, source: Some[TSource]) -> Some[TSource]: ...
+
+    @overload
+    def __call__(self, source: Nothing) -> TOption: ...
+
+    @overload
+    def __call__[TSource](self, source: Option[TSource]) -> Some[TSource] | TOption: ...
+
+    def __call__[TSource](self, source: Option[TSource]) -> Some[TSource] | TOption:
+        return source.or_else_with(self._if_none)
+
+
+def or_else_with[TOption: Some[object] | Nothing](if_none: Callable[[], TOption]) -> _OrElseWith[TOption]:
+    """Return an operation keeping a present option or evaluating the fallback factory."""
+    return _OrElseWith(if_none)
 
 
 def to_list(option: Option[_TEmpty]) -> list[_TEmpty]:

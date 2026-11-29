@@ -8,6 +8,23 @@
     :imported-members:
 ```
 
+## `or_else` is a pipe stage (breaking change)
+
+`option.or_else` and the new `option.or_else_with` return pipe-friendly stages,
+matching `result.or_else` and `result.or_else_with`. Previously `or_else` took
+the option and the fallback in a single call.
+
+```python
+from expression import NOTHING, Some, option, pipe
+
+# Before
+value = option.or_else(NOTHING, Some(1))
+
+# After
+value = pipe(NOTHING, option.or_else(Some(1)))
+fallback = pipe(NOTHING, option.or_else_with(lambda: Some(1)))
+```
+
 ## Async mapping and binding
 
 Use `amap` when a callback returns an awaitable value. Use `abind` when it returns

@@ -301,6 +301,7 @@ from ._option_sync import (  # noqa: E402
     of_optional,
     of_result,
     or_else,
+    or_else_with,
     starmap,
     to_list,
     to_optional,
@@ -320,6 +321,8 @@ if not TYPE_CHECKING:
     from ._option_sync import (  # noqa: F401
         _DefaultValue,
         _DefaultWith,
+        _OrElse,
+        _OrElseWith,
     )
 
 
@@ -344,6 +347,7 @@ __all__ = [
     "of_optional",
     "of_result",
     "or_else",
+    "or_else_with",
     "starmap",
     "to_list",
     "to_optional",
