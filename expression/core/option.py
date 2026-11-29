@@ -310,6 +310,19 @@ from ._option_sync import (  # noqa: E402
 )
 
 
+# Helpers report this module as their home (see _publish_helpers below), so pickle
+# resolves callable stage classes here; keep them reachable at runtime.
+if not TYPE_CHECKING:
+    from ._option_async import (  # noqa: F401
+        _AsyncBind,
+        _AsyncMap,
+    )
+    from ._option_sync import (  # noqa: F401
+        _DefaultValue,
+        _DefaultWith,
+    )
+
+
 __all__ = [
     "NOTHING",
     "Nothing",
@@ -338,3 +351,15 @@ __all__ = [
     "to_result_with",
     "to_seq",
 ]
+
+
+# Report extracted helpers under this public module, so pickles, reprs, and
+# documentation never depend on the private helper module layout.
+def _publish_helpers() -> None:
+    for value in tuple(globals().values()):
+        if getattr(value, "__module__", "").startswith(f"{__package__}._option_"):
+            value.__module__ = __name__
+
+
+_publish_helpers()
+del _publish_helpers
