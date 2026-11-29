@@ -50,7 +50,8 @@ def test_asyncseq_map(count: int):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("count", [0, 1, 3, 4])
 async def test_asyncseq_take_preserves_remaining_items(count: int):
-    source = AsyncSeq.range(3)
+    # A one-shot source shares its cursor, exposing whether take over-consumes.
+    source = AsyncSeq(asyncseq.range(3))
     taken = [value async for value in source.take(count)]
     remaining = [value async for value in source]
     assert taken == list(range(min(count, 3)))
@@ -525,3 +526,147 @@ async def test_terminal_operations_remain_awaitable_after_transformations():
     assert await source().take(0).fold(lambda state, value: state + value, 42) == 42
     with pytest.raises(ValueError, match="Sequence contains no elements"):
         await source().take(0).head()
+
+
+class _Reiterable:
+    """An async iterable that starts a fresh iteration on each ``__aiter__`` call."""
+
+    def __init__(self, *values: int) -> None:
+        self.values = values
+        self.iterations = 0
+
+    def __aiter__(self) -> AsyncIterator[int]:
+        self.iterations += 1
+
+        async def iterate() -> AsyncIterator[int]:
+            for value in self.values:
+                yield value
+
+        return iterate()
+
+
+async def _ten_times(value: int) -> int:
+    return value * 10
+
+
+async def _is_even(value: int) -> bool:
+    return value % 2 == 0
+
+
+async def _some_even(value: int) -> Option[int]:
+    return Some(value) if value % 2 == 0 else NOTHING
+
+
+async def _pair(value: int) -> list[int]:
+    return [value, value]
+
+
+async def _add(state: int, value: int) -> int:
+    return state + value
+
+
+async def _twice(value: int) -> AsyncIterator[int]:
+    yield value
+    yield value
+
+
+_TRANSFORMATIONS: list[tuple[str, Callable[[AsyncSeq[int]], AsyncSeq[int]]]] = [
+    ("map", lambda xs: xs.map(lambda value: value + 1)),
+    ("amap", lambda xs: xs.amap(_ten_times)),
+    ("filter", lambda xs: xs.filter(lambda value: value % 2 == 0)),
+    ("afilter", lambda xs: xs.afilter(_is_even)),
+    ("choose", lambda xs: xs.choose(lambda value: Some(value) if value % 2 == 0 else NOTHING)),
+    ("achoose", lambda xs: xs.achoose(_some_even)),
+    ("collect", lambda xs: xs.collect(_twice)),
+    ("acollect", lambda xs: xs.acollect(_pair)),
+    ("concat", lambda xs: xs.map(lambda value: AsyncSeq.range(value)).concat()),
+    ("take", lambda xs: xs.take(2)),
+    ("skip", lambda xs: xs.skip(1)),
+    ("tail", lambda xs: xs.tail()),
+    ("scan", lambda xs: xs.scan(lambda state, value: state + value, 0)),
+    ("ascan", lambda xs: xs.ascan(_add, 0)),
+]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("name", "transform"), _TRANSFORMATIONS, ids=[name for name, _ in _TRANSFORMATIONS])
+async def test_derived_asyncseq_can_be_iterated_repeatedly(
+    name: str, transform: Callable[[AsyncSeq[int]], AsyncSeq[int]]
+):
+    source = _Reiterable(1, 2, 3, 4)
+    stream = transform(AsyncSeq(source))
+
+    first = [value async for value in stream]
+    second = [value async for value in stream]
+
+    assert first, name
+    assert second == first
+    assert source.iterations == 2
+
+
+@pytest.mark.asyncio
+async def test_derived_asyncseq_does_not_touch_source_until_iterated():
+    source = _Reiterable(1, 2, 3)
+    stream = AsyncSeq(source).map(lambda value: value + 1).take(2).scan(lambda state, value: state + value, 0)
+
+    assert source.iterations == 0
+    assert await stream.length() == 3
+    assert await stream.fold(lambda state, value: state + value, 0) == 0 + 2 + 5
+    assert source.iterations == 2
+
+
+@pytest.mark.asyncio
+async def test_asyncseq_range_and_empty_can_be_iterated_repeatedly():
+    numbers = AsyncSeq.range(1, 4)
+    assert [value async for value in numbers] == [1, 2, 3]
+    assert [value async for value in numbers] == [1, 2, 3]
+    assert await numbers.sum() == 6
+
+    empty = AsyncSeq.empty()
+    assert [value async for value in empty] == []
+    assert await empty.length() == 0
+
+
+@pytest.mark.asyncio
+async def test_asyncseq_over_one_shot_source_remains_one_shot():
+    async def generator() -> AsyncIterator[int]:
+        yield 1
+
+    # A bare async generator cannot be restarted; derived sequences cannot do better.
+    stream = AsyncSeq(generator()).map(lambda value: value + 1)
+    assert [value async for value in stream] == [2]
+    assert [value async for value in stream] == []
+
+
+@pytest.mark.asyncio
+async def test_sync_free_transformations_accept_ordinary_iterables():
+    def double(value: int) -> int:
+        return value * 2
+
+    def is_even(value: int) -> bool:
+        return value % 2 == 0
+
+    def above_two(value: int) -> Option[int]:
+        return Some(value) if value > 2 else NOTHING
+
+    mapped = pipe([1, 2, 3], asyncseq.map(double))
+    filtered = pipe([1, 2, 3, 4], asyncseq.filter(is_even))
+    chosen = pipe([1, 2, 3, 4], asyncseq.choose(above_two))
+    collected = pipe([1, 2], asyncseq.collect(_twice))
+
+    assert [value async for value in mapped] == [2, 4, 6]
+    assert [value async for value in filtered] == [2, 4]
+    assert [value async for value in chosen] == [3, 4]
+    assert [value async for value in collected] == [1, 1, 2, 2]
+
+
+@pytest.mark.asyncio
+async def test_repeat_without_count_is_infinite():
+    values = AsyncSeq(asyncseq.repeat("x")).take(5)
+    assert [value async for value in values] == ["x"] * 5
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("times", [0, 1, 3])
+async def test_repeat_with_count(times: int):
+    assert [value async for value in asyncseq.repeat("x", times)] == ["x"] * times

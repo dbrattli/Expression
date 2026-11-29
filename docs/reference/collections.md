@@ -141,6 +141,31 @@ Keep `await` for terminal operations: `fold`, `fold_back`, `afold`, `afold_back`
 source. Existing module-level functions and async-callback operations retain
 their calling conventions.
 
+### Re-iterating pipelines
+
+Every iteration of a derived `AsyncSeq` starts a fresh iteration of its source,
+like `Seq`. `AsyncSeq.range` and `AsyncSeq.empty` restart on every iteration, so
+a pipeline built from them can be consumed more than once:
+
+```python
+evens = AsyncSeq.range(10).filter(lambda value: value % 2 == 0)
+assert await evens.length() == 5
+assert await evens.sum() == 20  # Previously 0: the first pass exhausted the stream.
+```
+
+Callbacks run again on each pass. A bare async generator can be iterated only
+once, so `AsyncSeq(generator())` and anything derived from it remains
+single-pass. Wrap such sources in an object whose `__aiter__` creates a new
+generator when you need repeatable pipelines.
+
+### Other AsyncSeq changes
+
+- The module-level `map`, `filter`, `choose`, and `collect` functions now accept
+  ordinary iterables as well as async iterables, like their `a`-prefixed
+  counterparts.
+- `asyncseq.repeat(value)` without `times` now repeats forever, matching
+  `itertools.repeat`. Previously it yielded nothing.
+
 ## Additional modules
 
 ```{eval-rst}
