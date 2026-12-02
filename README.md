@@ -362,6 +362,11 @@ def fn3() -> Generator[int, int, int]:
 xs = fn3()
 ```
 
+For type checking, you can wrap the operand in `iter()`, e.g.
+`y = yield from iter(Some(43))`. Both spellings behave the same at runtime. Pyrefly needs
+the `iter()` form to infer the type of `y`, and Pyright needs it when the operand is an
+`Option` or `Result` union rather than a single case such as `Some(43)`.
+
 This enables ["railway oriented programming"](https://fsharpforfunandprofit.com/rop/),
 e.g., if one part of the function yields from `Nothing()` then the function is
 side-tracked (short-circuit) and the following statements will never be executed. The
