@@ -12,7 +12,6 @@ from collections.abc import Awaitable, Callable, Generator
 from typing import (
     TYPE_CHECKING,
     Annotated,
-    Any,
     ClassVar,
     Final,
     Generic,
@@ -142,10 +141,11 @@ class Some(PipeMixin, Generic[_TSourceOut]):  # noqa: UP046 - Preserve explicit 
         """Return the payload; use matching when the case is not known."""
         return self.some
 
-    def __iter__(self) -> Generator[_TSourceOut, Any, _TSourceOut]:
-        return (yield self.some)
+    def __iter__(self) -> Generator[_TSourceOut, object, _TSourceOut]:
+        yield self.some
+        return self.some
 
-    def __await__(self) -> Generator[_TSourceOut, Any, _TSourceOut]:
+    def __await__(self) -> Generator[_TSourceOut, object, _TSourceOut]:
         return self.some
         yield
 
