@@ -271,6 +271,32 @@ from ._result_sync import (  # noqa: E402
 )
 
 
+# Helpers report this module as their home (see _publish_helpers below), so pickle
+# resolves callable stage classes here; keep them reachable at runtime.
+if not TYPE_CHECKING:
+    from ._result_async import (  # noqa: F401
+        _AsyncBind,
+        _AsyncMap,
+    )
+    from ._result_sync import (  # noqa: F401
+        _ApplyError,
+        _ApplyOk,
+        _Bind,
+        _DefaultValue,
+        _DefaultWith,
+        _Filter,
+        _FilterWith,
+        _Map,
+        _Map2,
+        _Map2Error,
+        _Map2Ok,
+        _MapError,
+        _OrElse,
+        _OrElseWith,
+        _ResultOperation,
+    )
+
+
 __all__ = [
     "Error",
     "Ok",
@@ -297,3 +323,15 @@ __all__ = [
     "swap",
     "to_option",
 ]
+
+
+# Report extracted helpers under this public module, so pickles, reprs, and
+# documentation never depend on the private helper module layout.
+def _publish_helpers() -> None:
+    for value in tuple(globals().values()):
+        if getattr(value, "__module__", "").startswith(f"{__package__}._result_"):
+            value.__module__ = __name__
+
+
+_publish_helpers()
+del _publish_helpers

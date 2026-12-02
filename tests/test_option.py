@@ -866,3 +866,14 @@ async def test_async_option_union_types():
     await check(NOTHING)
     assert_type(await NOTHING.amap(stringify), Nothing)
     assert_type(await option.abind(bind_value)(NOTHING), Nothing)
+
+
+def test_or_else_is_a_pipe_stage():
+    fallback = Some("fallback")
+
+    assert pipe(Some(1), option.or_else(fallback)) == Some(1)
+    assert pipe(Nothing(), option.or_else(fallback)) is fallback
+    assert pipe(Nothing(), option.or_else(Nothing())) is Nothing()
+
+    widened: Option[int | str] = pipe(Some(1), option.or_else(fallback))
+    assert widened == Some(1)

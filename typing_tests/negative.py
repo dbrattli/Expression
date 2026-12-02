@@ -210,3 +210,7 @@ async def invalid_async_value_operations() -> None:
 
 
 wrong_core_async_bind: StringErrorBind = result.abind(integer_error)  # type-error
+
+
+# Option fallback helpers are pipe stages; the former uncurried call is rejected.
+option.or_else(Nothing(), Some(1))  # type-error

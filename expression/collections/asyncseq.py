@@ -7,20 +7,43 @@ from expression.core import Option
 from expression.core.typing import SupportsLessThan, SupportsSum
 
 
+class _AsyncSeqGen[TSource](AsyncIterable[TSource]):
+    """Async iterable that restarts its generator function on every iteration.
+
+    The async counterpart of ``SeqGen``: derived sequences stay re-iterable as
+    long as their source can be iterated again.
+    """
+
+    def __init__(self, gen: Callable[[], AsyncIterable[TSource]]) -> None:
+        self._gen = gen
+
+    def __aiter__(self) -> AsyncIterator[TSource]:
+        return self._gen().__aiter__()
+
+
 class AsyncSeq[TSource](AsyncIterable[TSource]):
     """A lazy async sequence with directly chainable transformations.
 
     Stream transformations return AsyncSeq without awaiting. Terminal operations
     are awaited to consume the source and compute a result. Operations prefixed
     with ``a`` await their callbacks during consumption.
+
+    Each iteration of a derived sequence starts a new iteration of its source, so
+    a pipeline can be consumed repeatedly when its source supports that. A source
+    that is a bare async generator can only be consumed once.
     """
 
     def __init__(self, ai: AsyncIterable[TSource]):
         self._ai = ai
 
+    def _derive[TResult](
+        self, operation: Callable[["AsyncSeq[TSource]"], AsyncIterable[TResult]]
+    ) -> "AsyncSeq[TResult]":
+        return AsyncSeq(_AsyncSeqGen(lambda: operation(self)))
+
     def map[TResult](self, mapper: Callable[[TSource], TResult]) -> "AsyncSeq[TResult]":
         """Lazily transform each item with a synchronous callback."""
-        return AsyncSeq(map(mapper)(self))
+        return self._derive(map(mapper))
 
     def amap[TResult](self, mapper: Callable[[TSource], Awaitable[TResult]]) -> "AsyncSeq[TResult]":
         """Lazily await the mapper for each item, sequentially and in source order.
@@ -28,21 +51,21 @@ class AsyncSeq[TSource](AsyncIterable[TSource]):
         Constructing the sequence requires no await. Exceptions and cancellation
         propagate during iteration; returned collections remain individual items.
         """
-        return AsyncSeq(amap(mapper)(self))
+        return self._derive(amap(mapper))
 
     def afilter(self, predicate: Callable[[TSource], Awaitable[bool]]) -> "AsyncSeq[TSource]":
         """Lazily keep items whose awaited predicate is true."""
-        return AsyncSeq(afilter(predicate)(self))
+        return self._derive(afilter(predicate))
 
     def achoose[TResult](self, chooser: Callable[[TSource], Awaitable[Option[TResult]]]) -> "AsyncSeq[TResult]":
         """Lazily await the chooser and yield the values of present options."""
-        return AsyncSeq(achoose(chooser)(self))
+        return self._derive(achoose(chooser))
 
     def acollect[TResult](
         self, mapping: Callable[[TSource], Awaitable[Iterable[TResult] | AsyncIterable[TResult]]]
     ) -> "AsyncSeq[TResult]":
         """Lazily await each mapping and flatten its ordinary or async iterable."""
-        return AsyncSeq(acollect(mapping)(self))
+        return self._derive(acollect(mapping))
 
     async def afold[TState](self, folder: Callable[[TState, TSource], Awaitable[TState]], state: TState) -> TState:
         """Consume the sequence, awaiting each accumulator update in order."""
@@ -56,11 +79,11 @@ class AsyncSeq[TSource](AsyncIterable[TSource]):
         self, scanner: Callable[[TState, TSource], Awaitable[TState]], state: TState
     ) -> "AsyncSeq[TState]":
         """Lazily yield the initial state and each awaited accumulator update."""
-        return AsyncSeq(ascan(scanner, state)(self))
+        return self._derive(ascan(scanner, state))
 
     @classmethod
     def empty(cls) -> "AsyncSeq[Any]":
-        return AsyncSeq(empty())
+        return AsyncSeq(_AsyncSeqGen(empty))
 
     @overload
     @classmethod
@@ -76,7 +99,7 @@ class AsyncSeq[TSource](AsyncIterable[TSource]):
 
     @classmethod
     def range(cls, *args: int, **kw: int) -> "AsyncSeq[int]":
-        return AsyncSeq(range(*args, **kw))
+        return AsyncSeq(_AsyncSeqGen(lambda: range(*args, **kw)))
 
     def __aiter__(self) -> AsyncIterator[TSource]:
         return self._ai.__aiter__()
@@ -95,7 +118,7 @@ class AsyncSeq[TSource](AsyncIterable[TSource]):
             The async sequence comprising the values selected from the chooser
             function.
         """
-        return AsyncSeq(choose(chooser)(self))
+        return self._derive(choose(chooser))
 
     def collect[TResult](self, mapping: Callable[[TSource], AsyncIterable[TResult]]) -> "AsyncSeq[TResult]":
         """Collect items from the sequence.
@@ -110,7 +133,7 @@ class AsyncSeq[TSource](AsyncIterable[TSource]):
         Returns:
             An async sequence yielding all items from the inner iterables.
         """
-        return AsyncSeq(collect(mapping)(self))
+        return self._derive(collect(mapping))
 
     def concat[TResult](self: "AsyncSeq[AsyncIterable[TResult]]") -> "AsyncSeq[TResult]":
         """Concatenate sequences.
@@ -124,7 +147,7 @@ class AsyncSeq[TSource](AsyncIterable[TSource]):
                 async for item in value:
                     yield item
 
-        return AsyncSeq(_concat(self))
+        return self._derive(_concat)
 
     def filter(self, predicate: Callable[[TSource], bool]) -> "AsyncSeq[TSource]":
         """Filter sequence.
@@ -139,7 +162,7 @@ class AsyncSeq[TSource](AsyncIterable[TSource]):
         Returns:
             The filtered async sequence.
         """
-        return AsyncSeq(filter(predicate)(self))
+        return self._derive(filter(predicate))
 
     async def fold[TState](self, folder: Callable[[TState, TSource], TState], state: TState) -> TState:
         """Fold elements in sequence.
@@ -177,7 +200,7 @@ class AsyncSeq[TSource](AsyncIterable[TSource]):
                 result = scanner(result, value)
                 yield result
 
-        return AsyncSeq(_scan())
+        return AsyncSeq(_AsyncSeqGen(_scan))
 
     def take(self, count: int) -> "AsyncSeq[TSource]":
         """Returns the first N elements of the sequence."""
@@ -192,7 +215,7 @@ class AsyncSeq[TSource](AsyncIterable[TSource]):
                 if i >= count:
                     break
 
-        return AsyncSeq(_take(self))
+        return self._derive(_take)
 
     def skip(self, count: int) -> "AsyncSeq[TSource]":
         """Skip elements from sequence."""
@@ -204,7 +227,7 @@ class AsyncSeq[TSource](AsyncIterable[TSource]):
                     yield value
                 i += 1
 
-        return AsyncSeq(_skip(self))
+        return self._derive(_skip)
 
     async def head(self) -> TSource:
         """Returns the first element of the sequence."""
@@ -223,7 +246,7 @@ class AsyncSeq[TSource](AsyncIterable[TSource]):
                     continue
                 yield value
 
-        return AsyncSeq(_tail(self))
+        return self._derive(_tail)
 
     async def length(self) -> int:
         """Returns the length of the sequence."""
@@ -276,7 +299,9 @@ async def empty() -> AsyncIterable[Any]:
 
 
 async def repeat[TSource](value: TSource, times: int | None = None) -> AsyncIterable[TSource]:
-    for v in itertools.repeat(value, times or 0):
+    """Yield the value the given number of times, or forever when times is None."""
+    values = itertools.repeat(value) if times is None else itertools.repeat(value, times)
+    for v in values:
         yield v
 
 
@@ -293,9 +318,13 @@ async def range(*args: int, **kw: int) -> AsyncIterable[int]:
         yield value
 
 
-def filter[TSource](predicate: Callable[[TSource], bool]) -> Callable[[AsyncIterable[TSource]], AsyncIterable[TSource]]:
-    async def _filter(source: AsyncIterable[TSource]) -> AsyncIterable[TSource]:
-        async for value in source:
+def filter[TSource](
+    predicate: Callable[[TSource], bool],
+) -> Callable[[Iterable[TSource] | AsyncIterable[TSource]], AsyncIterable[TSource]]:
+    """Lazily keep items of an ordinary or async iterable satisfying the predicate."""
+
+    async def _filter(source: Iterable[TSource] | AsyncIterable[TSource]) -> AsyncIterable[TSource]:
+        async for value in _iterate(source):
             if predicate(value):
                 yield value
 
@@ -304,9 +333,11 @@ def filter[TSource](predicate: Callable[[TSource], bool]) -> Callable[[AsyncIter
 
 def map[TSource, TResult](
     mapper: Callable[[TSource], TResult],
-) -> Callable[[AsyncIterable[TSource]], AsyncIterable[TResult]]:
-    async def _map(source: AsyncIterable[TSource]) -> AsyncIterable[TResult]:
-        async for value in source:
+) -> Callable[[Iterable[TSource] | AsyncIterable[TSource]], AsyncIterable[TResult]]:
+    """Lazily transform each item of an ordinary or async iterable."""
+
+    async def _map(source: Iterable[TSource] | AsyncIterable[TSource]) -> AsyncIterable[TResult]:
+        async for value in _iterate(source):
             yield mapper(value)
 
     return _map
@@ -333,11 +364,11 @@ def amap[TSource, TResult](
 
 def choose[TSource, TResult](
     chooser: Callable[[TSource], Option[TResult]],
-) -> Callable[[AsyncIterable[TSource]], AsyncIterable[TResult]]:
-    """Choose items from the sequence."""
+) -> Callable[[Iterable[TSource] | AsyncIterable[TSource]], AsyncIterable[TResult]]:
+    """Lazily yield the present values chosen from an ordinary or async iterable."""
 
-    async def _choose(source: AsyncIterable[TSource]) -> AsyncIterable[TResult]:
-        async for value in source:
+    async def _choose(source: Iterable[TSource] | AsyncIterable[TSource]) -> AsyncIterable[TResult]:
+        async for value in _iterate(source):
             result = chooser(value)
             if not result.is_none():
                 yield result.value
@@ -347,11 +378,11 @@ def choose[TSource, TResult](
 
 def collect[TSource, TResult](
     mapping: Callable[[TSource], AsyncIterable[TResult]],
-) -> Callable[[AsyncIterable[TSource]], AsyncIterable[TResult]]:
-    """Collect items from the sequence."""
+) -> Callable[[Iterable[TSource] | AsyncIterable[TSource]], AsyncIterable[TResult]]:
+    """Lazily flatten the async iterables mapped from an ordinary or async iterable."""
 
-    async def _collect(source: AsyncIterable[TSource]) -> AsyncIterable[TResult]:
-        async for value in source:
+    async def _collect(source: Iterable[TSource] | AsyncIterable[TSource]) -> AsyncIterable[TResult]:
+        async for value in _iterate(source):
             async for item in mapping(value):
                 yield item
 
