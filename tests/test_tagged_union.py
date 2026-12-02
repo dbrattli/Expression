@@ -207,7 +207,7 @@ def test_copy_deepcopy_replace_and_pickle():
         "tag": "just",
     }
     with pytest.raises((ValueError, TypeError)):
-        replace(value, tag="missing")
+        replace(value, tag="missing")  # pyrefly: ignore[unexpected-keyword]
 
 
 def test_cases_are_frozen_including_new_attributes():

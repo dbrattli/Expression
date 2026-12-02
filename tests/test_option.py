@@ -695,7 +695,7 @@ def test_option_pipeline_empty_channels_and_conversions():
         assert_type(pipe(value, option.to_list), list[int])
         assert_type(pipe(value, option.to_seq), Seq[int])
         assert_type(option.to_list(value), list[int])
-        values: list[int] = value.to_list()
+        values: list[int] = value.to_list()  # pyrefly: ignore[bad-assignment]
         assert values == pipe(value, option.to_list)
         assert list(pipe(value, option.to_seq)) == values
 

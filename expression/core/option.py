@@ -76,7 +76,11 @@ class Some(PipeMixin, Generic[_TSourceOut]):  # noqa: UP046 - Preserve explicit 
 
     def apply[TResult](self, function: Option[Callable[[_TSourceOut], TResult]]) -> Option[TResult]:
         """Apply an optional function to the present value."""
-        return function.map(lambda mapper: mapper(self.some))
+        match function:
+            case Some(some=mapper):
+                return Some(mapper(self.some))
+            case _:
+                return NOTHING
 
     def starmap[*P, TResult](self: Some[tuple[*P]], mapper: Callable[[Unpack[P]], TResult]) -> Some[TResult]:
         """Apply a function to the unpacked tuple payload."""
@@ -146,8 +150,9 @@ class Some(PipeMixin, Generic[_TSourceOut]):  # noqa: UP046 - Preserve explicit 
         return self.some
 
     def __await__(self) -> Generator[_TSourceOut, object, _TSourceOut]:
+        if False:
+            yield
         return self.some
-        yield
 
     def __str__(self) -> str:
         return f"Some {self.some}"
@@ -262,12 +267,14 @@ class Nothing(PipeMixin):
         raise ValueError("There is no value.")
 
     def __iter__(self) -> Generator[Never, object, Never]:
+        if False:
+            yield
         raise EffectError(self)
-        yield
 
     def __await__(self) -> Generator[Never, object, Never]:
+        if False:
+            yield
         raise EffectError(self)
-        yield
 
     def __str__(self) -> str:
         return "Nothing"

@@ -749,7 +749,7 @@ def result_pipe_type_contract(
     assert_type(value.pipe(result.map(str)), Result[str, str])
     assert_type(value.pipe(result.map_error(len)), Result[int, int])
     assert_type(value.pipe(result.bind(compute)), Ok[str] | Error[float] | Error[str])
-    assert_type(value.pipe(result.or_else(Ok(b"recovered"))), Ok[int] | Ok[bytes])
+    assert_type(value.pipe(result.or_else(Ok(b"recovered"))), Ok[int] | Ok[bytes])  # pyrefly: ignore[assert-type]
     assert_type(value.pipe(result.or_else_with(recover)), Ok[int] | Ok[bytes] | Error[bool])
     assert_type(value.pipe(result.default_value(0.0)), int | float)
     assert_type(value.pipe(result.default_with(len)), int)

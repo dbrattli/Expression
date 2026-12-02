@@ -69,7 +69,7 @@ def test_catch_with_effect_ok():
     @catch(exception=TypeError)
     @effect.try_[int]()
     def fn(a: int) -> Generator[int, int, int]:
-        b = yield from Ok(42)
+        b = yield from iter(Ok(42))
         return a + b
 
     result = fn(1)
@@ -96,7 +96,7 @@ def test_catch_with_effect_exception():
     @catch(exception=TypeError)
     @effect.result[str, Exception]()
     def fn(a: int) -> Generator[str, str, str]:
-        b = yield from Ok("hello")
+        b = yield from iter(Ok("hello"))
         return a + b  # type: ignore (by design)
 
     result = fn(1)

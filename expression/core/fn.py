@@ -33,7 +33,7 @@ def tailrec[**P, TResult](fn: Callable[P, TailCallResult[TResult, P]]) -> Callab
             bouncer = cast(TailCall[P], bouncer)
 
             args, kw = bouncer.args, bouncer.kw
-            bouncer = fn(*args, **kw)
+            bouncer = fn(*args, **kw)  # pyrefly: ignore[invalid-param-spec]
 
         return bouncer
 
@@ -53,7 +53,7 @@ def tailrec_async[**P, TResult](
         while isinstance(bouncer, TailCall):
             bouncer = cast(TailCall[P], bouncer)
             args, kw = bouncer.args, bouncer.kw
-            bouncer = await fn(*args, **kw)
+            bouncer = await fn(*args, **kw)  # pyrefly: ignore[invalid-param-spec]
 
         return bouncer
 

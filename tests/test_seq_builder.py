@@ -156,8 +156,9 @@ def test_seq_builder_throws():
 
     @effect.seq[int]()
     def fn() -> Generator[int, Any, int]:
+        if False:
+            yield 42  # Never reached; makes this a generator
         raise CustomException(error)
-        yield 42  # Should not reach here
 
     with raises(CustomException) as ex_info:
         fn()
@@ -182,8 +183,9 @@ def test_seq_builder_return_empty_sequence():
 
     @effect.seq[Iterable[int]]()
     def fn() -> Generator[Iterable[int], Any, Iterable[int]]:
+        if False:
+            yield  # Never reached; makes this a generator
         return []
-        yield  # Should not reach here
 
     computation = fn()
     assert list(computation) == [[]]

@@ -509,7 +509,7 @@ def test_block_trailing_zero_count():
 def test_block_sum_by_non_numeric_source():
     words = Block(["one", "four"])
     assert words.sum_by(len) == 7
-    assert pipe(words, block.sum_by(len)) == 7
+    assert pipe(words, block.sum_by(len)) == 7  # pyrefly: ignore[bad-argument-type]
 
 
 def test_block_sum_by_empty_returns_integer_zero():

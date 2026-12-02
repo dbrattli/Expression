@@ -27,8 +27,8 @@ def test_upcast():
     b = upcast(Base, d)
 
     # Assert
-    assert b is d
     assert_type(b, Base)
+    assert b is d
 
 
 def test_upcast_negative():
@@ -69,8 +69,8 @@ def test_try_downcast():
     c = try_downcast(Derived, b)
 
     # Assert
-    assert c is b
     assert_type(c, Derived | None)
+    assert c is b
 
 
 def test_try_downcast_negative():
