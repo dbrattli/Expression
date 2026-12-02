@@ -160,7 +160,11 @@ def or_else_with[TOption: Some[object] | Nothing](if_none: Callable[[], TOption]
 
 
 def to_list(option: Option[_TEmpty]) -> list[_TEmpty]:
-    return option.to_list()
+    match option:
+        case Some(some=value):
+            return [value]
+        case _:
+            return []
 
 
 def to_seq(option: Option[_TEmpty]) -> Seq[_TEmpty]:

@@ -77,7 +77,7 @@ class Block(Collection[_TSource], PipeMixin):
     def __init__(self, value: Iterable[_TSource] = ()) -> None:
         # Use composition instead of inheritance since generic tuples
         # are not suppored by mypy.
-        object.__setattr__(self, "_value", tuple(value) if value else tuple())
+        object.__setattr__(self, "_value", tuple(value))
 
     def append(self, other: Block[_TSource]) -> Block[_TSource]:
         """Append other block to end of the block."""

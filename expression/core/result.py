@@ -11,6 +11,7 @@ import builtins
 from collections.abc import Awaitable, Callable, Generator
 from typing import (
     TYPE_CHECKING,
+    Any,
     Generic,
     Literal,
     Never,
@@ -129,10 +130,10 @@ class Ok(PipeMixin, Generic[_T]):  # noqa: UP046 - Python 3.12 cannot express ty
 
         return Some(self.ok)
 
-    def __iter__(self) -> Generator[_T, _T, _T]:
+    def __iter__(self) -> Generator[_T, Any, _T]:
         return (yield self.ok)
 
-    def __await__(self) -> Generator[_T, _T, _T]:
+    def __await__(self) -> Generator[_T, Any, _T]:
         return self.ok
         yield
 
