@@ -129,10 +129,11 @@ class Ok(PipeMixin, Generic[_T]):  # noqa: UP046 - Python 3.12 cannot express ty
 
         return Some(self.ok)
 
-    def __iter__(self) -> Generator[_T, _T, _T]:
-        return (yield self.ok)
+    def __iter__(self) -> Generator[_T, object, _T]:
+        yield self.ok
+        return self.ok
 
-    def __await__(self) -> Generator[_T, _T, _T]:
+    def __await__(self) -> Generator[_T, object, _T]:
         return self.ok
         yield
 

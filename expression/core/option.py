@@ -98,11 +98,11 @@ class Some(PipeMixin, Generic[_TSourceOut]):  # noqa: UP046 - Preserve explicit 
         """Keep the value when the predicate holds."""
         return self if predicate(self.some) else NOTHING
 
-    def to_list(self) -> list[_TSourceOut]:
+    def to_list[TSource](self: Some[TSource]) -> list[TSource]:
         """Return a one-element list."""
         return [self.some]
 
-    def to_seq(self) -> Seq[_TSourceOut]:
+    def to_seq[TSource](self: Some[TSource]) -> Seq[TSource]:
         """Return a one-element sequence."""
         from expression.collections.seq import Seq
 
@@ -141,10 +141,11 @@ class Some(PipeMixin, Generic[_TSourceOut]):  # noqa: UP046 - Preserve explicit 
         """Return the payload; use matching when the case is not known."""
         return self.some
 
-    def __iter__(self) -> Generator[_TSourceOut, _TSourceOut, _TSourceOut]:
-        return (yield self.some)
+    def __iter__(self) -> Generator[_TSourceOut, object, _TSourceOut]:
+        yield self.some
+        return self.some
 
-    def __await__(self) -> Generator[_TSourceOut, _TSourceOut, _TSourceOut]:
+    def __await__(self) -> Generator[_TSourceOut, object, _TSourceOut]:
         return self.some
         yield
 
