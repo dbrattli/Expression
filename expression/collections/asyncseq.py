@@ -99,7 +99,7 @@ class AsyncSeq[TSource](AsyncIterable[TSource]):
 
     @classmethod
     def range(cls, *args: int, **kw: int) -> "AsyncSeq[int]":
-        return AsyncSeq(_AsyncSeqGen(lambda: range(*args, **kw)))  # pyrefly: ignore[bad-argument-type]
+        return AsyncSeq(_AsyncSeqGen(lambda: _range(*args, **kw)))
 
     def __aiter__(self) -> AsyncIterator[TSource]:
         return self._ai.__aiter__()
@@ -313,7 +313,11 @@ def range(start: int, stop: int) -> AsyncIterable[int]: ...
 def range(start: int, start_stop: int, step: int) -> AsyncIterable[int]: ...
 
 
-async def range(*args: int, **kw: int) -> AsyncIterable[int]:
+def range(*args: int, **kw: int) -> AsyncIterable[int]:
+    return _range(*args, **kw)
+
+
+async def _range(*args: int, **kw: int) -> AsyncIterable[int]:
     for value in builtins.range(*args, **kw):
         yield value
 

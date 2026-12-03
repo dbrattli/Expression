@@ -56,7 +56,7 @@ def test_generator_with_single_return_value():
 
     # Return in a generator is just syntactic sugar for raise StopIteration
     with pytest.raises(StopIteration) as ex:
-        next(gen)  # type: ignore
+        next(gen)
     assert ex.value.value == 42
 
 
@@ -70,11 +70,11 @@ def test_generator_with_multiple_return_value():
 
     # Return in a generator is just syntactic sugar for raise StopIteration
     with pytest.raises(StopIteration) as ex:
-        next(gen)  # type: ignore
+        next(gen)
     assert ex.value.value == 2
 
     with pytest.raises(StopIteration) as ex:
-        next(gen)  # type: ignore
+        next(gen)
 
     # Cannot get value from second return
     assert ex.value.value is None
@@ -101,7 +101,7 @@ def test_generator_with_yield_assignment_and_return():
     value = next(gen)
     assert value == 42
     with pytest.raises(StopIteration) as ex:
-        gen.send(10)  # type: ignore
+        gen.send(10)
     assert ex.value.value == 10
 
 

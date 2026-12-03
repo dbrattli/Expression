@@ -186,9 +186,9 @@ def test_map_iterate(xs: dict[str, int]):
 def test_map_change():
     xs = (
         Map.empty()
-        .change(1, lambda _: Some(1))  # type: ignore
-        .change(2, lambda _: Some(2))  # type: ignore
-        .change(3, lambda _: Some(3))  # type: ignore
+        .change(1, lambda _: Some(1))
+        .change(2, lambda _: Some(2))
+        .change(3, lambda _: Some(3))
     )
 
     assert xs == Map.of_seq([(1, 1), (2, 2), (3, 3)])

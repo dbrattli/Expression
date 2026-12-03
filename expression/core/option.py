@@ -37,7 +37,6 @@ if TYPE_CHECKING:
 
 
 _TSourceOut = TypeVar("_TSourceOut", covariant=True)
-_TEmpty = TypeVar("_TEmpty", default=Never)
 
 
 @final
@@ -223,11 +222,11 @@ class Nothing(PipeMixin):
         """Keep the empty option without evaluating the predicate."""
         return self
 
-    def to_list(self) -> list[_TEmpty]:
+    def to_list[TEmpty](self) -> list[TEmpty]:
         """Return an empty list."""
         return []
 
-    def to_seq(self) -> Seq[_TEmpty]:
+    def to_seq[TEmpty](self) -> Seq[TEmpty]:
         """Return an empty sequence."""
         from expression.collections.seq import Seq
 

@@ -540,7 +540,7 @@ class Block(Collection[_TSource], PipeMixin):
         if args:
             # replace the type and rely on Pydantic to generate the right schema
             # for `Sequence`
-            sequence_t_schema = handler.generate_schema(Sequence[args[0]])  # type: ignore
+            sequence_t_schema = handler.generate_schema(Sequence[args[0]])
         else:
             sequence_t_schema = handler.generate_schema(Sequence)
 

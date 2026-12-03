@@ -26,11 +26,13 @@ def tailrec[**P, TResult](fn: Callable[P, TailCallResult[TResult, P]]) -> Callab
     stack overflow. To recurse the function needs to return an instance
     of `TailCall` with the next arguments to be used for the next call.
     """
+    # A tail call replays stored arguments, which a checker cannot tie back to `P`.
+    step: Callable[..., TailCallResult[TResult, P]] = fn
 
     def trampoline(bouncer: TailCallResult[TResult, P]) -> TResult:
         while isinstance(bouncer, TailCall):
             call: TailCall[P] = bouncer
-            bouncer = fn(*call.args, **call.kw)  # pyrefly: ignore[invalid-param-spec]
+            bouncer = step(*call.args, **call.kw)
 
         return bouncer
 
@@ -45,11 +47,13 @@ def tailrec_async[**P, TResult](
     fn: Callable[P, Awaitable[TailCallResult[TResult, P]]],
 ) -> Callable[P, Awaitable[TResult]]:
     """Tail call recursive async function decorator."""
+    # A tail call replays stored arguments, which a checker cannot tie back to `P`.
+    step: Callable[..., Awaitable[TailCallResult[TResult, P]]] = fn
 
     async def trampoline(bouncer: TailCallResult[TResult, P]) -> TResult:
         while isinstance(bouncer, TailCall):
             call: TailCall[P] = bouncer
-            bouncer = await fn(*call.args, **call.kw)  # pyrefly: ignore[invalid-param-spec]
+            bouncer = await step(*call.args, **call.kw)
 
         return bouncer
 

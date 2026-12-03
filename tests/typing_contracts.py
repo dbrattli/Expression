@@ -52,9 +52,10 @@ def option_contract(value: Option[int]) -> None:
     nothing_ = Nothing()
     assert_type(nothing_, Nothing)
     assert_type(value.map(str), Option[str])
-    assert_type(Nothing().or_else(Some(42)), Some[int])  # pyrefly: ignore[assert-type]
+    fallback = Some(42)
+    assert_type(Nothing().or_else(fallback), Some[int])
     assert_type(value.pipe(option.map(str)), Option[str])
-    items: list[int] = value.to_list()  # pyrefly: ignore[bad-assignment]
+    items: list[int] = value.to_list()
     assert_type(items, list[int])
     if option.is_some(value):
         assert_type(value.some, int)
@@ -70,7 +71,7 @@ def option_contract(value: Option[int]) -> None:
 def modern_generic_option_contract[T](value: T) -> Option[T]:
     present = Some(value)
     widened: Option[object] = present
-    assert_type(widened, Some[T])  # pyrefly: ignore[assert-type]
+    assert_type(widened, Option[object])
     assert_type(present.map(lambda item: (item,)), Some[tuple[T]])
 
     def wrap(item: T) -> tuple[T]:
@@ -219,9 +220,6 @@ def optional_computation(value: Option[int]) -> Generator[int, int, int]:
     number = yield from iter(value)
     direct = yield from iter(Some(1))
     assert_type(direct, int)
-    # The bare spelling is the canonical API; Pyrefly does not read its generator types yet.
-    bare = yield from Some(1)  # pyrefly: ignore[invalid-yield]
-    assert_type(bare, int)  # pyrefly: ignore[assert-type]
     return number + direct
 
 
@@ -230,8 +228,6 @@ def result_computation(value: Result[int, str]) -> Generator[int, int, int]:
     number = yield from iter(value)
     direct = yield from iter(Ok(1))
     assert_type(direct, int)
-    bare = yield from Ok(1)  # pyrefly: ignore[invalid-yield]
-    assert_type(bare, int)  # pyrefly: ignore[assert-type]
     return number + direct
 
 

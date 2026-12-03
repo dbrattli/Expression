@@ -206,8 +206,9 @@ def test_copy_deepcopy_replace_and_pickle():
         "value": [{"width": 3.0, "height": 4.0, "tag": "rectangle"}],
         "tag": "just",
     }
+    invalid: dict[str, Any] = {"tag": "missing"}
     with pytest.raises((ValueError, TypeError)):
-        replace(value, tag="missing")  # pyrefly: ignore[unexpected-keyword]
+        replace(value, **invalid)
 
 
 def test_cases_are_frozen_including_new_attributes():
