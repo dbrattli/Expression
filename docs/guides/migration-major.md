@@ -1,11 +1,93 @@
-# Migrating to case unions
+# Migrating between major versions
 
-This major version requires Python 3.12 or later. The optional Pydantic
+Each section lists the changes that require edits to existing code. Upgrade one
+major version at a time: apply the version 6.0 section first if you are coming
+from 5.x.
+
+## Migrating to 7.0
+
+Version 7.0 keeps the Python (3.12–3.15) and optional Pydantic (2.11 or later)
+requirements of 6.0. Its breaking changes are listed below.
+
+### AsyncSeq transformations return AsyncSeq directly
+
+Fluent `map`, `filter`, `choose`, `collect`, `concat`, `take`, `skip`, and `tail`
+no longer return an awaitable. Remove the construction-time `await`; keep it for
+terminal operations such as `fold`, `head`, `length`, `sum`, `min`, and `max`.
+`scan` now returns `AsyncSeq` instead of a bare async iterable.
+
+```python
+# Before
+stream = await AsyncSeq.range(5).map(lambda value: value * 2)
+stream = await stream.take(3)
+
+# After
+stream = AsyncSeq.range(5).map(lambda value: value * 2).take(3)
+```
+
+See {doc}`the collections reference <../reference/collections>` for chaining with
+async callbacks and for re-iteration.
+
+### `asyncseq.repeat` without a count repeats forever
+
+`asyncseq.repeat(value)` previously yielded nothing. It now yields the value
+indefinitely, like `itertools.repeat`. Pass a count, or bound the stream:
+
+```python
+from expression.collections import asyncseq
+
+five = asyncseq.repeat("x", 5)
+also_five = asyncseq.take(5)(asyncseq.repeat("x"))
+```
+
+### `option.or_else` is a pipe stage
+
+`option.or_else` now matches `result.or_else`: it takes the fallback and returns
+a stage. `option.or_else_with` is the lazy variant.
+
+```python
+from expression import NOTHING, Some, option, pipe
+
+# Before: option.or_else(NOTHING, Some(1))
+value = pipe(NOTHING, option.or_else(Some(1)))
+lazy = pipe(NOTHING, option.or_else_with(lambda: Some(1)))
+```
+
+### `option.model_dump` is renamed `option.dict`
+
+The free function now has the same name as `result.dict` and as the `.dict()`
+method on every case. Replace `option.model_dump(value)` with
+`option.dict(value)` or `value.dict()`.
+
+### `upcast` is curried
+
+`upcast(Base, value)` is now `upcast(Base)(value)`. Fixing the target first lets
+a type checker reject values that are not statically a `Base`, and makes
+`upcast(Base)` usable as a pipe stage. `downcast` and `try_downcast` are unchanged.
+
+```python
+from expression import pipe, upcast
+
+class Base: ...
+class Derived(Base): ...
+
+base = upcast(Base)(Derived())
+same = pipe(Derived(), upcast(Base))
+```
+
+### `curry_flipped` is removed
+
+The deprecated `expression.curry_flipped` alias is gone. Use `curry_flip`, which
+has the same behavior.
+
+## Migrating to 6.0: case unions
+
+Version 6.0 requires Python 3.12 or later. The optional Pydantic
 integration requires Pydantic 2.11 or later to validate cases declared with
 Python 3.12 type parameters, including nested generic payloads.
 
 Expression supports at least the latest three stable Python versions. Minimum
-Python versions are raised in major releases; this release supports 3.12–3.15.
+Python versions are raised in major releases; versions 6.0 and 7.0 support 3.12–3.15.
 Python 3.11 users must remain on the previous major version.
 
 Generic functions and classes now use Python 3.12 type parameters, for example
@@ -22,7 +104,7 @@ unions: `Option[T]` consists of `Some[T]` and `Nothing`; `Result[T, E]` consists
 of `Ok[T]` and `Error[E]`. Each case has only its own payload. Both static checking
 and ordinary runtime subclassing enforce final cases.
 
-## Construct and match cases
+### Construct and match cases
 
 Use `Some(value)`, `Nothing()`, `Ok(value)`, and `Error(error)` directly. Constructors
 and conversion functions live in the `option` and `result` modules; aliases do
@@ -98,7 +180,7 @@ invariant container's element type. Use `pipe(value, option.to_list)`,
 `option.to_list(value)`, or `items: list[int] = value.to_list()`; the equivalent
 forms work for `to_seq`.
 
-## Keep existing computation expressions
+### Keep existing computation expressions
 
 The builder API and semantics are unchanged. Keep `@effect.option[T]()`,
 `@effect.result[T, E]()`, `yield`, `yield from`, and the async builders with
@@ -126,7 +208,7 @@ distinct class or string representation. Match `Ok` / `Error`. `effect.try_` and
 `effect.async_try` constrain explicit errors to exceptions; they do not catch
 unexpected exceptions from the body. Use `catch` when that conversion is intended.
 
-## Tagged serialization
+### Tagged serialization
 
 Option serialization now includes a tag. These values remain distinct:
 
@@ -151,7 +233,7 @@ Direct `TypeAdapter(Some[int])` uses Pydantic's ordinary dataclass behavior and
 does not provide the union's wire validation; use the public union alias at the
 decoding boundary. Existing raw-value/null Option data needs an explicit migration.
 
-## Define custom tagged unions
+### Define custom tagged unions
 
 Replace the old one-class `@tagged_union` declarations with explicit cases and a
 `TaggedUnion` alias. Option and Result use this same case implementation.
@@ -218,7 +300,7 @@ use a decoding boundary to validate external data.
 
 The sequence builder retains its existing generator protocol.
 
-## Unit cases, shared values, and singletons
+### Unit cases, shared values, and singletons
 
 A case with no payload is a **unit case**. Use the case class's name for both
 construction and matching, just as for a case with payloads:

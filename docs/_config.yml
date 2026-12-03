@@ -2,7 +2,8 @@
 # Learn more at https://jupyterbook.org/customize/config.html
 
 title: Expression
-author: Cognite
+author: Dag Brattli
+copyright: "2020-2026, Dag Brattli"
 logo: logo.svg
 
 # Force re-execution of notebooks on each build.
@@ -42,8 +43,5 @@ sphinx:
       - ".DS_Store"
       - "Thumbs.db"
       - "conf.py"
-      - "markdown.md"
-      - "markdown-notebooks.md"
-      - "notebooks.ipynb"
       - "reference/computational_expressions.md"
     language: en

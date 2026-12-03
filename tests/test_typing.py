@@ -4,7 +4,7 @@ from typing import Any, assert_type, cast
 
 import pytest
 
-from expression import downcast, try_downcast, upcast
+from expression import downcast, pipe, try_downcast, upcast
 
 
 class Base:
@@ -24,7 +24,7 @@ def test_upcast():
     d = Derived()
 
     # Act
-    b = upcast(Base, d)
+    b = upcast(Base)(d)
 
     # Assert
     assert_type(b, Base)
@@ -37,7 +37,7 @@ def test_upcast_negative():
 
     # Act / Assert
     with pytest.raises(TypeError, match="incompatible runtime type"):
-        upcast(Other, d)
+        upcast(Other)(cast(Any, d))
 
 
 def test_downcast():
@@ -115,7 +115,7 @@ def test_parameterized_downcasts_reject_unchecked_element_types():
 def test_cast_checks_survive_optimization():
     script = """
 from expression import downcast, upcast
-for cast_value in (downcast, upcast):
+for cast_value in (downcast, lambda target, value: upcast(target)(value)):
     try:
         cast_value(int, "wrong")
     except TypeError:
@@ -134,9 +134,16 @@ def test_downcast_accepts_subclasses_and_preserves_identity():
 
 def test_upcast_rejects_invalid_narrowing():
     with pytest.raises(TypeError):
-        upcast(Derived, Base())
+        upcast(Derived)(cast(Any, Base()))
 
 
 def test_upcast_rejects_parameterized_target():
     with pytest.raises(TypeError):
-        upcast(list[int], [1])
+        upcast(list[int])
+
+
+def test_upcast_is_a_pipe_stage():
+    value = Derived()
+    widened = pipe(value, upcast(Base))
+    assert_type(widened, Base)
+    assert widened is value

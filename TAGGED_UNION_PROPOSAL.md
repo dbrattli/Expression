@@ -1,6 +1,6 @@
 # Tagged unions: implementation and rationale
 
-**Status:** Implemented for the next major version of Expression.
+**Status:** Implemented in Expression 6.0.
 **Minimum Python:** 3.12. **Optional Pydantic:** 2.11 or later, below 3.
 
 Expression now represents tagged unions as explicit, frozen, final case classes

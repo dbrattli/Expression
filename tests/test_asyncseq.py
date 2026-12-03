@@ -670,3 +670,67 @@ async def test_repeat_without_count_is_infinite():
 @pytest.mark.parametrize("times", [0, 1, 3])
 async def test_repeat_with_count(times: int):
     assert [value async for value in asyncseq.repeat("x", times)] == ["x"] * times
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("async_source", [False, True])
+async def test_free_slicing_and_terminal_operations(async_source: bool):
+    def source() -> Iterable[int] | AsyncIterable[int]:
+        return asyncseq.range(5) if async_source else range(5)
+
+    def add(state: int, value: int) -> int:
+        return state + value
+
+    assert [value async for value in pipe(source(), asyncseq.take(2))] == [0, 1]
+    assert [value async for value in pipe(source(), asyncseq.take(0))] == []
+    assert [value async for value in pipe(source(), asyncseq.skip(3))] == [3, 4]
+    assert [value async for value in pipe(source(), asyncseq.tail)] == [1, 2, 3, 4]
+    assert [value async for value in pipe(source(), asyncseq.scan(add, 10))] == [10, 10, 11, 13, 16, 20]
+    assert await pipe(source(), asyncseq.fold(add, 10)) == 20
+    assert await pipe(source(), asyncseq.head) == 0
+    assert await pipe(source(), asyncseq.length) == 5
+
+
+@pytest.mark.asyncio
+async def test_free_head_of_empty_source_raises():
+    with pytest.raises(ValueError, match="no elements"):
+        await asyncseq.head([])
+
+
+@pytest.mark.asyncio
+async def test_free_take_preserves_remaining_items():
+    source = asyncseq.range(4)
+    assert [value async for value in asyncseq.take(2)(source)] == [0, 1]
+    assert [value async for value in source] == [2, 3]
+
+
+@pytest.mark.asyncio
+async def test_free_concat_flattens_ordinary_and_async_iterables():
+    assert [value async for value in asyncseq.concat([[1, 2], asyncseq.range(3, 5), []])] == [1, 2, 3, 4]
+
+    async def sources() -> AsyncIterator[list[int]]:
+        yield [1]
+        yield [2, 3]
+
+    assert [value async for value in asyncseq.concat(sources())] == [1, 2, 3]
+
+
+@pytest.mark.asyncio
+async def test_append_accepts_ordinary_and_async_iterables():
+    assert [value async for value in pipe([1, 2], asyncseq.append([3]))] == [1, 2, 3]
+    assert [value async for value in pipe(asyncseq.range(2), asyncseq.append(asyncseq.range(2, 4)))] == [0, 1, 2, 3]
+
+
+@pytest.mark.asyncio
+async def test_collect_accepts_ordinary_inner_iterables():
+    def twice(value: int) -> list[int]:
+        return [value, value]
+
+    assert [value async for value in AsyncSeq.range(3).collect(twice)] == [0, 0, 1, 1, 2, 2]
+    assert [value async for value in pipe([1, 2], asyncseq.collect(twice))] == [1, 1, 2, 2]
+
+
+def test_asyncseq_is_exported_from_collections():
+    from expression import collections
+
+    assert collections.AsyncSeq is AsyncSeq

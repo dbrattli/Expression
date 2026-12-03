@@ -2,10 +2,10 @@
 # Expression
 
 [![PyPI](https://img.shields.io/pypi/v/expression.svg)](https://pypi.python.org/pypi/Expression)
-![Python package](https://github.com/cognitedata/expression/workflows/Python%20package/badge.svg)
+[![Python package](https://github.com/dbrattli/Expression/actions/workflows/python-package.yml/badge.svg)](https://github.com/dbrattli/Expression/actions/workflows/python-package.yml)
 [![Publish Package](https://github.com/dbrattli/Expression/actions/workflows/python-publish.yml/badge.svg)](https://github.com/dbrattli/Expression/actions/workflows/python-publish.yml)
 [![Documentation Status](https://readthedocs.org/projects/expression/badge/?version=latest)](https://expression.readthedocs.io/en/latest/?badge=latest)
-[![codecov](https://codecov.io/gh/cognitedata/expression/branch/main/graph/badge.svg)](https://codecov.io/gh/cognitedata/expression)
+[![codecov](https://codecov.io/gh/dbrattli/Expression/branch/main/graph/badge.svg)](https://codecov.io/gh/dbrattli/Expression)
 
 > Pragmatic functional programming
 
@@ -763,8 +763,8 @@ by running:
 
 This project follows <https://www.contributor-covenant.org>, see our [Code
 of
-Conduct](https://github.com/cognitedata/Expression/blob/main/CODE_OF_CONDUCT.md).
+Conduct](https://github.com/dbrattli/Expression/blob/main/CODE_OF_CONDUCT.md).
 
 ## License
 
-MIT, see [LICENSE](https://github.com/cognitedata/Expression/blob/main/LICENSE).
+MIT, see [LICENSE](https://github.com/dbrattli/Expression/blob/main/LICENSE).

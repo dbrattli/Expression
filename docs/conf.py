@@ -4,11 +4,11 @@
 # re-generate this one.
 ###############################################################################
 add_module_names = False
-author = 'Cognite'
+author = 'Dag Brattli'
 autodoc_default_options = {'member-order': 'alphabetical', 'undoc-members': True}
 comments_config = {'hypothesis': False, 'utterances': False}
-copyright = '2023'
-exclude_patterns = ['_build/**', '**.ipynb_checkpoints', '.DS_Store', 'Thumbs.db', 'conf.py', 'markdown.md', 'markdown-notebooks.md', 'notebooks.ipynb', 'reference/computational_expressions.md']
+copyright = '2020-2026, Dag Brattli'
+exclude_patterns = ['_build/**', '**.ipynb_checkpoints', '.DS_Store', 'Thumbs.db', 'conf.py', 'reference/computational_expressions.md']
 extensions = ['sphinx_togglebutton', 'sphinx_copybutton', 'myst_nb', 'jupyter_book', 'sphinx_thebe', 'sphinx_comments', 'sphinx_external_toc', 'sphinx.ext.intersphinx', 'sphinx_design', 'sphinx_book_theme', 'sphinx.ext.autodoc', 'sphinx.ext.napoleon', 'sphinx_jupyterbook_latex', 'sphinx_multitoc_numbering']
 external_toc_exclude_missing = False
 external_toc_path = '_toc.yml'

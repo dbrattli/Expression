@@ -191,7 +191,8 @@ Block([1]).sum_by(str)  # type-error
 # Cast targets must be types, not instances.
 downcast(42, object())  # type-error
 try_downcast(42, object())  # type-error
-upcast(42, object())  # type-error
+upcast(42)  # type-error
+upcast(str)(42)  # type-error
 
 
 # Async value operations require awaitable callbacks and bind container results.

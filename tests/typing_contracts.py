@@ -279,5 +279,6 @@ def downcast_contract(value: object) -> None:
 def upcast_target_contract(value: object) -> None:
     from expression import upcast
 
-    assert_type(upcast(str, value), str)
-    assert_type(upcast(object, "value"), object)
+    assert_type(upcast(object)(value), object)
+    assert_type(upcast(object)("value"), object)
+    assert_type(upcast(str)("value"), str)

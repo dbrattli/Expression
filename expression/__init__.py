@@ -6,7 +6,7 @@ By pragmatic we mean that the goal of the library is to use simple
 abstractions to enable you to do practical and productive functional
 programming in Python.
 
-GitHub: https://github.com/cognitedata/Expression
+GitHub: https://github.com/dbrattli/Expression
 """
 
 from . import collections, core, effect
@@ -60,12 +60,6 @@ from .core import (
 )
 
 
-curry_flipped = curry_flip
-"""Deprecated.
-
-Will be removed in next major version. Use curry_flip instead.
-"""
-
 __all__ = [
     "NOTHING",
     "AsyncReplyChannel",
@@ -92,7 +86,6 @@ __all__ = [
     "core",
     "curry",
     "curry_flip",
-    "curry_flipped",
     "default_arg",
     "downcast",
     "effect",

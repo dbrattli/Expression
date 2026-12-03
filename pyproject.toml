@@ -30,7 +30,9 @@ pydantic = ["pydantic>=2.11.0,<3.0.0"]
 all = ["pydantic>=2.11.0,<3.0.0"]
 
 [project.urls]
-Homepage = "https://github.com/cognitedata/Expression"
+Homepage = "https://github.com/dbrattli/Expression"
+Documentation = "https://expression.readthedocs.io"
+Changelog = "https://github.com/dbrattli/Expression/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
