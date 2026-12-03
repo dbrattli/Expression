@@ -276,7 +276,8 @@ def parse_zero_or_more[A](parser: Parser[A], input: Remaining) -> tuple[Block[A]
     remaining = input
     while True:
         match parser.run(remaining):
-            case Ok((value, next_input)):
+            case Ok(parsed):
+                value, next_input = parsed
                 if next_input == remaining:
                     raise ValueError("Repeated parser must consume input")
                 values.append(value)
@@ -506,7 +507,7 @@ def bind[A, B](f: Callable[[A], Parser[B]], p: Parser[A]) -> Parser[B]:
                 return p2.run(remaning_input)
             case Error(err):
                 return Error(err)  # failed
-            case _:  # type: ignore
+            case _:
                 return Error("parser error")
 
     return Parser(run, f"bind(A => Parser[B], {p}")

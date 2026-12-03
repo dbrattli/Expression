@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import wraps
-from typing import Any, Never, ParamSpec, Protocol, cast, overload
+from typing import Any, Never, ParamSpec, Protocol, overload
 
 from typing_extensions import TypeVar
 
@@ -49,7 +49,7 @@ def catch[TError: Exception](
                 return Error(exn)
             else:
                 if isinstance(out, (Ok, Error)):
-                    return cast(Result[_TSource, _TExisting], out)
+                    return out
 
                 return Ok(out)
 

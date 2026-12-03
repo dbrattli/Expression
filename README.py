@@ -1,6 +1,5 @@
 # %% [raw]
 # ruff: noqa: D212, D415, E402, E731, F811
-# pyright: reportRedeclaration=false, reportInvalidStringEscapeSequence=false
 
 # %% [markdown]
 """

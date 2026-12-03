@@ -1,9 +1,0 @@
-{
-  "include": ["negative.py"],
-  "extraPaths": [".."],
-  "venvPath": "..",
-  "venv": ".venv",
-  "typeCheckingMode": "strict",
-  "pythonVersion": "3.12",
-  "reportMissingImports": false
-}

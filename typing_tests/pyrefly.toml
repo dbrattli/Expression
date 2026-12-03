@@ -1,0 +1,10 @@
+project-includes = ["negative.py"]
+search-path = [".."]
+python-version = "3.12.0"
+python-interpreter-path = "../.venv/bin/python"
+infer-with-first-use = false
+
+[errors]
+missing-import = "ignore"
+# Pyrefly only warns about incomplete matches by default; consumers must see them rejected.
+non-exhaustive-match = "error"

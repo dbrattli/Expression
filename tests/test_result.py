@@ -7,7 +7,7 @@ from dataclasses import FrozenInstanceError, asdict, dataclass, replace
 from typing import Annotated, Any, assert_type
 
 import pytest
-from hypothesis import given  # type: ignore
+from hypothesis import given
 from hypothesis import strategies as st
 from pydantic import BaseModel, Field, GetCoreSchemaHandler, TypeAdapter, ValidationError
 from pydantic_core import CoreSchema, core_schema
@@ -60,7 +60,7 @@ def test_result_match_error():
     match xs:
         case Error(err):
             assert err == "err"
-        case _:  # type: ignore
+        case _:
             assert False
 
 
@@ -81,6 +81,8 @@ def test_result_error():
     match xs:
         case Error(ex):
             assert ex == error
+        case _:
+            assert False
 
 
 # def test_result_error_iterate():
@@ -89,7 +91,7 @@ def test_result_error():
 #         for _ in error:
 #             assert False
 
-#     assert excinfo.value.error == "err"  # type: ignore
+#     assert excinfo.value.error == "err"
 
 
 @given(st.integers(), st.integers())
@@ -100,7 +102,7 @@ def test_result_ok_equals_ok(x: int, y: int):
     assert xs == ys if x == y else xs != ys
 
 
-@given(st.integers())  # type: ignore
+@given(st.integers())
 def test_result_ok_not_equals_error(x: int):
     assert not Ok(x) == Error(x)
     assert not Error(x) == Ok(x)
@@ -155,7 +157,7 @@ def test_result_ok_chained_map(x: int, y: int):
             assert False
 
 
-@given(st.text(), st.integers())  # type: ignore
+@given(st.text(), st.integers())
 def test_result_map_error_piped(msg: str, y: int):
     xs: Result[int, str] = Error(msg)
     mapper: Callable[[int], int] = lambda x: x + y
@@ -169,7 +171,7 @@ def test_result_map_error_piped(msg: str, y: int):
             assert False
 
 
-@given(st.text(), st.integers())  # type: ignore
+@given(st.text(), st.integers())
 def test_result_map_error_fluent(msg: str, y: int):
     xs: Result[int, str] = Error(msg)
     mapper: Callable[[int], int] = lambda x: x + y
@@ -182,7 +184,7 @@ def test_result_map_error_fluent(msg: str, y: int):
             assert False
 
 
-@given(st.text(), st.integers())  # type: ignore
+@given(st.text(), st.integers())
 def test_result_error_chained_map(msg: str, y: int):
     xs: Result[int, str] = Error(msg)
     mapper1: Callable[[int], int] = lambda x: x + y
@@ -224,7 +226,7 @@ def test_map_error_piped(msg: str):
     assert Error(msg).pipe(result.map_error(lambda x: f"more {x}")) == Error(f"more {msg}")
 
 
-@given(st.integers(), st.integers())  # type: ignore
+@given(st.integers(), st.integers())
 def test_result_bind_piped(x: int, y: int):
     xs: Result[int, str] = Ok(x)
     mapper: Callable[[int], Result[int, str]] = lambda x: Ok(x + y)
@@ -237,7 +239,7 @@ def test_result_bind_piped(x: int, y: int):
             assert False
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_result_traverse_ok(xs: list[int]):
     ys: Block[Result[int, str]] = Block([Ok(x) for x in xs])
     zs = sequence(ys)
@@ -248,7 +250,7 @@ def test_result_traverse_ok(xs: list[int]):
             assert False
 
 
-@given(st.lists(st.integers(), min_size=5))  # type: ignore
+@given(st.lists(st.integers(), min_size=5))
 def test_result_traverse_error(xs: list[int]):
     error = "Do'h"
     ys: Block[Result[int, str]] = Block([Ok(x) if i == 3 else Error(error) for x, i in enumerate(xs)])

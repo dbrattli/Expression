@@ -4,7 +4,7 @@ from itertools import accumulate, takewhile
 from typing import Any, Optional
 
 import pytest
-from hypothesis import given  # type: ignore
+from hypothesis import given
 from hypothesis import strategies as st
 
 from expression import Nothing, Option, Some, effect, option, pipe
@@ -33,7 +33,7 @@ def test_seq_yield():
     assert list(ys) == [42]
 
 
-@given(st.lists(st.integers(), max_size=10))  # type: ignore
+@given(st.lists(st.integers(), max_size=10))
 def test_seq_yield_for_in(xs: list[int]):
     @effect.seq[int]()
     def fn():
@@ -59,7 +59,7 @@ def test_seq_yield_for_in(xs: list[int]):
 #     assert list(ys) == [x + 1 for x in xs]
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_seq_pipe_map(xs: list[int]):
     mapper: Callable[[int], int] = lambda x: x + 1
     ys = pipe(xs, seq.map(mapper))
@@ -68,7 +68,7 @@ def test_seq_pipe_map(xs: list[int]):
     assert [y for y in ys] == [x + 1 for x in xs]
 
 
-@given(st.lists(st.tuples(st.integers(), st.integers())))  # type: ignore
+@given(st.lists(st.tuples(st.integers(), st.integers())))
 def test_seq_pipe_starmap(xs: list[tuple[int, int]]):
     mapper: Callable[[int, int], int] = lambda x, y: x + y
     ys = pipe(xs, seq.starmap(mapper))
@@ -77,7 +77,7 @@ def test_seq_pipe_starmap(xs: list[tuple[int, int]]):
     assert [y for y in ys] == [x + y for (x, y) in xs]
 
 
-@given(st.lists(st.tuples(st.integers(), st.integers())))  # type: ignore
+@given(st.lists(st.tuples(st.integers(), st.integers())))
 def test_seq_pipe_map2(xs: list[tuple[int, int]]):
     mapper: Callable[[int, int], int] = lambda x, y: x + y
     ys = pipe(xs, seq.map2(mapper))
@@ -86,7 +86,7 @@ def test_seq_pipe_map2(xs: list[tuple[int, int]]):
     assert [y for y in ys] == [x + y for (x, y) in xs]
 
 
-@given(st.lists(st.tuples(st.integers(), st.integers(), st.integers())))  # type: ignore
+@given(st.lists(st.tuples(st.integers(), st.integers(), st.integers())))
 def test_seq_pipe_map3(xs: list[tuple[int, int, int]]):
     mapper: Callable[[int, int, int], int] = lambda x, y, z: x + y + z
     ys = pipe(xs, seq.map3(mapper))
@@ -95,7 +95,7 @@ def test_seq_pipe_map3(xs: list[tuple[int, int, int]]):
     assert [y for y in ys] == [x + y + z for (x, y, z) in xs]
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_seq_pipe_mapi(xs: list[int]):
     mapper: Callable[[int, int], int] = lambda i, x: x + i
     ys = pipe(xs, seq.mapi(mapper))
@@ -104,7 +104,7 @@ def test_seq_pipe_mapi(xs: list[int]):
     assert [y for y in ys] == [x + i for i, x in enumerate(xs)]
 
 
-@given(st.lists(st.integers(), min_size=1))  # type: ignore
+@given(st.lists(st.integers(), min_size=1))
 def test_seq_head_pipe(xs: list[int]):
     value = pipe(xs, seq.head)
 
@@ -120,14 +120,14 @@ def test_seq_head_empty_source():
         )
 
 
-@given(st.lists(st.integers(), min_size=1))  # type: ignore
+@given(st.lists(st.integers(), min_size=1))
 def test_seq_head_fluent(xs: list[int]):
     value = seq.of_iterable(xs).head()
 
     assert value == xs[0]
 
 
-@given(st.lists(st.integers(), min_size=1), st.integers())  # type: ignore
+@given(st.lists(st.integers(), min_size=1), st.integers())
 def test_seq_fold_pipe(xs: list[int], s: int):
     folder: Callable[[int, int], int] = lambda s, v: s + v
     value = pipe(seq.of_iterable(xs), seq.fold(folder, s))
@@ -135,14 +135,14 @@ def test_seq_fold_pipe(xs: list[int], s: int):
     assert value == sum(xs) + s
 
 
-@given(st.lists(st.integers(), min_size=1), st.integers())  # type: ignore
+@given(st.lists(st.integers(), min_size=1), st.integers())
 def test_seq_fold_fluent(xs: list[int], s: int):
     value = seq.of_iterable(xs).fold(lambda s, v: s + v, s)
 
     assert value == sum(xs) + s
 
 
-@given(st.integers(max_value=100))  # type: ignore
+@given(st.integers(max_value=100))
 def test_list_unfold(x: int):
     def unfolder(state: int) -> Option[tuple[int, int]]:
         if state < x:
@@ -154,7 +154,7 @@ def test_list_unfold(x: int):
     assert list(result) == list(range(x))
 
 
-@given(st.lists(st.integers(), min_size=1), st.integers())  # type: ignore
+@given(st.lists(st.integers(), min_size=1), st.integers())
 def test_seq_scan_pipe(xs: list[int], s: int):
     func: Callable[[int, int], int] = lambda s, v: s + v
     value = pipe(seq.of_iterable(xs), seq.scan(func, s))
@@ -163,7 +163,7 @@ def test_seq_scan_pipe(xs: list[int], s: int):
     assert list(value) == list(expected)
 
 
-@given(st.lists(st.integers(), min_size=1), st.integers())  # type: ignore
+@given(st.lists(st.integers(), min_size=1), st.integers())
 def test_seq_scan_fluent(xs: list[int], s: int):
     func: Callable[[int, int], int] = lambda s, v: s + v
     value = seq.of_iterable(xs).scan(func, s)
@@ -172,49 +172,49 @@ def test_seq_scan_fluent(xs: list[int], s: int):
     assert list(value) == list(expected)
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_seq_concat_1(xs: list[int]):
     value = seq.concat(xs)
 
     assert list(value) == xs
 
 
-@given(st.lists(st.integers()), st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()), st.lists(st.integers()))
 def test_seq_concat_2(xs: list[int], ys: list[int]):
     value = seq.concat(xs, ys)
 
     assert list(value) == xs + ys
 
 
-@given(st.lists(st.integers()), st.lists(st.integers()), st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()), st.lists(st.integers()), st.lists(st.integers()))
 def test_seq_concat_3(xs: list[int], ys: list[int], zs: list[int]):
     value = seq.concat(xs, ys, zs)
 
     assert list(value) == xs + ys + zs
 
 
-@given(st.lists(st.integers()), st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()), st.lists(st.integers()))
 def test_seq_append_2(xs: list[int], ys: list[int]):
     value = pipe(xs, seq.append(ys))
 
     assert list(value) == xs + ys
 
 
-@given(st.lists(st.integers()), st.lists(st.integers()), st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()), st.lists(st.integers()), st.lists(st.integers()))
 def test_seq_append_3(xs: list[int], ys: list[int], zs: list[int]):
     value = pipe(xs, seq.append(ys, zs))
 
     assert list(value) == xs + ys + zs
 
 
-@given(st.lists(st.integers()), st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()), st.lists(st.integers()))
 def test_seq_append_fluent(xs: list[int], ys: list[int]):
     value = Seq(xs).append(ys)
 
     assert list(value) == xs + ys
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_seq_collect(xs: list[int]):
     collector = seq.collect(seq.singleton)
     ys = pipe(xs, collector)
@@ -222,7 +222,7 @@ def test_seq_collect(xs: list[int]):
     assert list(xs) == list(ys)
 
 
-@given(st.lists(st.integers()), st.integers(min_value=0))  # type: ignore
+@given(st.lists(st.integers()), st.integers(min_value=0))
 def test_seq_skip(xs: list[int], x: int):
     ys = seq.of_iterable(xs)
     try:
@@ -232,7 +232,7 @@ def test_seq_skip(xs: list[int], x: int):
         assert x > len(xs)
 
 
-@given(st.lists(st.integers()), st.integers(min_value=0))  # type: ignore
+@given(st.lists(st.integers()), st.integers(min_value=0))
 def test_seq_take(xs: list[int], x: int):
     ys = seq.of_iterable(xs)
     try:
@@ -249,7 +249,7 @@ def test_seq_take_is_lazy():
     assert list(ys) == [0, 1, 2, 3, 4]
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_seq_take_while(xs: list[int]):
     def predicate(x: int) -> bool:
         return x >= 0
@@ -259,7 +259,7 @@ def test_seq_take_while(xs: list[int]):
     assert list(zs) == list(takewhile(predicate, xs))
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_seq_take_while_fluent(xs: list[int]):
     def predicate(x: int) -> bool:
         return x >= 0
@@ -286,21 +286,21 @@ def test_seq_take_while_is_lazy():
     assert list(ys) == [0, 1, 2, 3, 4]
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_seq_length(xs: list[int]):
     ys = seq.of_iterable(xs)
     n = pipe(ys, seq.length)
     assert n == len(xs)
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_seq_len(xs: list[int]):
     ys = seq.of_iterable(xs)
     n = ys.length()
     assert n == len(xs)
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_seq_pipeline(xs: list[int]):
     mapper: Callable[[int], int] = lambda x: x * 10
     predicate: Callable[[int], bool] = lambda x: x > 100
@@ -314,7 +314,7 @@ def test_seq_pipeline(xs: list[int]):
     assert ys == functools.reduce(lambda s, x: s + x, filter(lambda x: x > 100, map(lambda x: x * 10, xs)), 0)
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_seq_delay(xs: list[int]):
     ran = False
 
@@ -347,7 +347,7 @@ def test_seq_choose_option_fluent():
     assert list(ys) == [42]
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_seq_infinite(xs: list[int]):
     ys = pipe(xs, seq.zip(seq.infinite))
 
@@ -355,14 +355,14 @@ def test_seq_infinite(xs: list[int]):
     assert expected == list(ys)
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_seq_pairwise_pipe(xs: list[int]):
     pairs = pipe(xs, seq.pairwise)
 
     assert list(pairs) == list(zip(xs, xs[1:]))
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_seq_pairwise_fluent(xs: list[int]):
     source = Seq[int].of_iterable(xs)
     pairs = source.pairwise()
@@ -507,7 +507,7 @@ rtn: Callable[[int], Seq[int]] = seq.singleton
 empty: Seq[int] = seq.empty
 
 
-@given(st.integers(), st.integers())  # type: ignore
+@given(st.integers(), st.integers())
 def test_seq_monad_bind(x: int, y: int):
     m = rtn(x)
     f: Callable[[int], Seq[int]] = lambda x: rtn(x + y)
@@ -515,7 +515,7 @@ def test_seq_monad_bind(x: int, y: int):
     assert list(m.collect(f)) == list(rtn(x + y))
 
 
-@given(st.integers())  # type: ignore
+@given(st.integers())
 def test_seq_monad_empty_bind(value: int):
     m: Seq[int] = empty
     f: Callable[[int], Seq[int]] = lambda x: rtn(x + value)
@@ -523,7 +523,7 @@ def test_seq_monad_empty_bind(value: int):
     assert list(m.collect(f)) == list(m)
 
 
-@given(st.integers())  # type: ignore
+@given(st.integers())
 def test_seq_monad_law_left_identity(value: int):
     """Monad law left identity.
 
@@ -534,7 +534,7 @@ def test_seq_monad_law_left_identity(value: int):
     assert list(rtn(value).collect(f)) == list(f(value))
 
 
-@given(st.integers())  # type: ignore
+@given(st.integers())
 def test_seq_monad_law_right_identity(value: int):
     r"""Monad law right identit.
 
@@ -545,7 +545,7 @@ def test_seq_monad_law_right_identity(value: int):
     assert list(m.collect(rtn)) == list(m)
 
 
-@given(st.integers())  # type: ignore
+@given(st.integers())
 def test_seq_monad_law_associativity(value: int):
     r"""Monad law associativity.
 
@@ -558,7 +558,7 @@ def test_seq_monad_law_associativity(value: int):
     assert list(m.collect(f).collect(g)) == list(m.collect(lambda x: f(x).collect(g)))
 
 
-@given(st.integers())  # type: ignore
+@given(st.integers())
 def test_seq_monad_law_associativity_empty(value: int):
     # (m >>= f) >>= g is just like doing m >>= (\x -> f x >>= g)
     f: Callable[[int], Seq[int]] = lambda x: rtn(x + 1000)

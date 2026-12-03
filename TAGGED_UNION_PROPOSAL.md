@@ -361,7 +361,7 @@ namespace. `Option.Some`, `Result.Ok`, direct union-class construction, and old
 ordering is also removed. Container awaiting and generator-based Option/Result
 computations are preserved. See the [migration guide](docs/guides/migration-major.md) for replacements.
 
-The supported minimum is Python 3.12. The repository pins Pyright **1.1.414** in
+The supported minimum is Python 3.12. The repository pins Pyrefly **1.5.1** in
 [pre-commit](.pre-commit-config.yaml); the design relies on explicit unions and
 dataclass typing, not on a checker-specific plugin. Versioned dependency
 requirements live in [pyproject.toml](pyproject.toml).

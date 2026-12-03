@@ -7,7 +7,7 @@ project-includes = [
     "docs/tutorial",
 ]
 python-version = "3.12.0"
-# Resolve dependencies from the project environment, as pyrightconfig.json does.
+# Resolve dependencies from the project environment.
 python-interpreter-path = ".venv/bin/python"
 infer-with-first-use = false
 

@@ -1,4 +1,4 @@
-"""Consumer contracts checked by Pyright alongside the runtime tests."""
+"""Consumer contracts checked by Pyrefly alongside the runtime tests."""
 
 from __future__ import annotations
 

@@ -10,7 +10,7 @@ def test_factorial():
         if n == 0:
             return acc
 
-        return TailCall(n - 1, acc * n)  # type: ignore , use [int, int] for Python 3.10
+        return TailCall(n - 1, acc * n)
 
     result = factorial(1000)
     assert (

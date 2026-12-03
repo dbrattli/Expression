@@ -3,7 +3,7 @@ from collections.abc import AsyncIterable, AsyncIterator, Awaitable, Callable, I
 from typing import assert_type
 
 import pytest
-from hypothesis import given  # type: ignore
+from hypothesis import given
 from hypothesis import strategies as st
 
 from expression import NOTHING, Option, Some, pipe
