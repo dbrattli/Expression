@@ -284,10 +284,9 @@ Wrong-family or wrong-error bindings are not guaranteed to be rejected. Any
 builder redesign that addresses these limitations belongs in a follow-up PR;
 this PR introduces no scopes, callback runners, or computation adapters.
 
-Pyright 1.1.414 also has a separate [union-iteration inference bug](https://github.com/microsoft/pyright/issues/11881):
-`yield from value` can infer `Unknown` when `value` is annotated as an Option or
-Result union, although direct case instances infer correctly. Runtime semantics
-are unaffected. Until the checker fixes this, `cast(T, (yield from value))`
+Type checkers also have a separate inference limitation: a bare
+`yield from value` can infer `Unknown` when `value` is an Option or Result.
+Runtime semantics are unaffected. `cast(T, (yield from value))`
 restores the known payload type at affected call sites. The original nested
 builder tests and internal traversal use this narrow workaround. It is not
 an error-channel guarantee and does not change the public union representation.

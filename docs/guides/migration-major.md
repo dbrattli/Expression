@@ -92,7 +92,7 @@ named, annotated callback for more complex pipelines. For example,
 `value.bind(lambda number: Ok(str(number)))` gets its argument type from `value`;
 `value.pipe(result.bind(convert))` gets it from `convert`'s annotation. For an
 unknown `Option[tuple[...]]`, use an annotated callback with `.starmap` as well.
-Pyright also checks an optional receiver's `.pipe` separately for each case;
+A type checker also checks an optional receiver's `.pipe` separately for each case;
 with `option.to_list` or `option.to_seq`, the empty branch cannot infer the
 invariant container's element type. Use `pipe(value, option.to_list)`,
 `option.to_list(value)`, or `items: list[int] = value.to_list()`; the equivalent
@@ -111,11 +111,10 @@ computation returns `Ok(None)`. To produce successful `None` explicitly, use
 `yield None`. Existing generator typing limitations remain; a builder redesign
 is deferred to a separate PR.
 
-Pyright 1.1.414 has an [open inference bug](https://github.com/microsoft/pyright/issues/11881)
-for `yield from` on a union of iterable case classes. If it reports `Unknown`,
-use `cast(T, (yield from value))` with the known payload type. Direct `Some` and
-`Ok` instances infer correctly; this workaround only addresses checker inference,
-not the existing unchecked effect-family/error-channel limitation.
+A type checker may not infer the bound value from a bare `yield from value`. If
+it reports `Unknown`, use `yield from iter(value)`, or `cast(T, (yield from value))`
+with the known payload type. This only addresses checker inference, not the
+existing unchecked effect-family/error-channel limitation.
 
 Option/Result iteration still implements computation binding and short-circuits
 on `Nothing()` / `Error(...)`. For ordinary Option collection conversion, use

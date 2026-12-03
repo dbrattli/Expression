@@ -115,9 +115,7 @@ then pipelines, optional values, expected failures, collections, and domain mode
 - Provide [type-hints](https://docs.python.org/3/library/typing.html) for all
   functions and methods.
 - Support PEP 634 and structural pattern matching.
-- Code must pass strict static type checking by
-  [Pylance](https://devblogs.microsoft.com/python/announcing-pylance-fast-feature-rich-language-support-for-python-in-visual-studio-code/).
-  Pylance is awesome, use it!
+- Code must pass static type checking by [Pyrefly](https://pyrefly.org/).
 - [Pydantic](https://pydantic-docs.helpmanual.io/) friendly data types. Use Expression
   types as part of your Pydantic data model and (de)serialize to/from JSON.
 
@@ -272,7 +270,7 @@ since mypy may have problems inferring types through larger pipelines.
 #### Functional syntax
 
 The functional syntax is a bit more verbose but you can easily add new operations on new
-lines. The functional syntax is great to use together with pylance/pyright.
+lines. The functional syntax is great to use together with a static type checker.
 
 ```python
 from expression import pipe
@@ -364,8 +362,7 @@ xs = fn3()
 
 For type checking, you can wrap the operand in `iter()`, e.g.
 `y = yield from iter(Some(43))`. Both spellings behave the same at runtime. Pyrefly needs
-the `iter()` form to infer the type of `y`, and Pyright needs it when the operand is an
-`Option` or `Result` union rather than a single case such as `Some(43)`.
+the `iter()` form to infer the type of `y`.
 
 This enables ["railway oriented programming"](https://fsharpforfunandprofit.com/rop/),
 e.g., if one part of the function yields from `Nothing()` then the function is
