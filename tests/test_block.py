@@ -9,7 +9,7 @@ from typing import Any, List, Annotated
 
 import pytest
 
-from hypothesis import given  # type: ignore
+from hypothesis import given
 from hypothesis import strategies as st
 from pydantic import BaseModel, Field, GetCoreSchemaHandler
 from pydantic_core import CoreSchema, core_schema
@@ -52,7 +52,7 @@ def test_block_frozen_copy_and_pickle():
         hash(xs)
 
 
-@given(st.integers(min_value=0, max_value=10000))  # type: ignore
+@given(st.integers(min_value=0, max_value=10000))
 def test_block_large_list(x: int):
     xs = block.of_seq(range(x))
     assert len(xs) == x
@@ -105,7 +105,7 @@ def test_block_head_match_list() -> None:
             assert False
 
 
-@given(st.text(), st.text())  # type: ignore
+@given(st.text(), st.text())
 def test_block_tail_head_fluent(a: str, b: str):
     xs = block.empty.cons(b).cons(a)
     assert a == xs.head()
@@ -135,19 +135,19 @@ def test_block_non_empty():
     assert not pipe(xs, block.is_empty)
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_block_length(xs: List[int]):
     ys = block.of_seq(xs)
     assert len(xs) == len(ys)
 
 
-@given(st.one_of(st.integers(), st.text()))  # type: ignore
+@given(st.one_of(st.integers(), st.text()))
 def test_block_cons_head(value: Any):
     x = pipe(block.empty.cons(value), block.head)
     assert x == value
 
 
-@given(st.lists(st.integers(), min_size=1), st.integers(min_value=0))  # type: ignore
+@given(st.lists(st.integers(), min_size=1), st.integers(min_value=0))
 def test_block_item(xs: List[int], index: int):
     ys = block.of_seq(xs)
     while index and index >= len(xs):
@@ -155,7 +155,7 @@ def test_block_item(xs: List[int], index: int):
     assert xs[index] == ys[index]
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_block_pipe_map(xs: List[int]):
     def mapper(x: int):
         return x + 1
@@ -167,7 +167,7 @@ def test_block_pipe_map(xs: List[int]):
     assert [y for y in zs] == [mapper(x) for x in xs]
 
 
-@given(st.lists(st.tuples(st.integers(), st.integers())))  # type: ignore
+@given(st.lists(st.tuples(st.integers(), st.integers())))
 def test_seq_pipe_starmap(xs: List[tuple[int, int]]):
     mapper: Callable[[int, int], int] = lambda x, y: x + y
     ys = pipe(
@@ -179,7 +179,7 @@ def test_seq_pipe_starmap(xs: List[tuple[int, int]]):
     assert [y for y in ys] == [x + y for (x, y) in xs]
 
 
-@given(st.lists(st.tuples(st.integers(), st.integers())))  # type: ignore
+@given(st.lists(st.tuples(st.integers(), st.integers())))
 def test_seq_pipe_map2(xs: List[tuple[int, int]]):
     mapper: Callable[[int, int], int] = lambda x, y: x + y
     ys = pipe(
@@ -191,7 +191,7 @@ def test_seq_pipe_map2(xs: List[tuple[int, int]]):
     assert [y for y in ys] == [x + y for (x, y) in xs]
 
 
-@given(st.lists(st.tuples(st.integers(), st.integers(), st.integers())))  # type: ignore
+@given(st.lists(st.tuples(st.integers(), st.integers(), st.integers())))
 def test_seq_pipe_map3(xs: List[tuple[int, int, int]]):
     mapper: Callable[[int, int, int], int] = lambda x, y, z: x + y + z
     ys = pipe(
@@ -203,7 +203,7 @@ def test_seq_pipe_map3(xs: List[tuple[int, int, int]]):
     assert [y for y in ys] == [x + y + z for (x, y, z) in xs]
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_block_pipe_mapi(xs: List[int]):
     def mapper(i: int, x: int):
         return x + i
@@ -215,13 +215,13 @@ def test_block_pipe_mapi(xs: List[int]):
     assert [z for z in zs] == [x + i for i, x in enumerate(xs)]
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_block_len(xs: List[int]):
     ys = block.of_seq(xs)
     assert len(xs) == len(ys)
 
 
-@given(st.lists(st.integers()), st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()), st.lists(st.integers()))
 def test_block_append(xs: List[int], ys: List[int]):
     expected = xs + ys
     fx = block.of_seq(xs)
@@ -232,7 +232,7 @@ def test_block_append(xs: List[int], ys: List[int]):
     assert list(fz) == list(fh) == expected
 
 
-@given(st.lists(st.integers()), st.integers(min_value=0))  # type: ignore
+@given(st.lists(st.integers()), st.integers(min_value=0))
 def test_block_take(xs: List[int], x: int):
     ys: Block[int]
     try:
@@ -242,7 +242,7 @@ def test_block_take(xs: List[int], x: int):
         assert x > len(xs)
 
 
-@given(st.lists(st.integers()), st.integers(min_value=0))  # type: ignore
+@given(st.lists(st.integers()), st.integers(min_value=0))
 def test_block_take_last(xs: List[int], x: int):
     expected = xs[len(xs) - min(x, len(xs)) :]
     ys: Block[int]
@@ -250,7 +250,7 @@ def test_block_take_last(xs: List[int], x: int):
     assert list(ys) == expected
 
 
-@given(st.lists(st.integers()), st.integers(min_value=0))  # type: ignore
+@given(st.lists(st.integers()), st.integers(min_value=0))
 def test_block_skip(xs: List[int], x: int):
     ys: Block[int]
     try:
@@ -260,7 +260,7 @@ def test_block_skip(xs: List[int], x: int):
         assert x > len(xs)
 
 
-@given(st.lists(st.integers()), st.integers(min_value=0))  # type: ignore
+@given(st.lists(st.integers()), st.integers(min_value=0))
 def test_block_skip_last(xs: List[int], x: int):
     expected = xs[: max(len(xs) - x, 0)]
     ys: Block[int]
@@ -268,7 +268,7 @@ def test_block_skip_last(xs: List[int], x: int):
     assert list(ys) == expected
 
 
-@given(st.lists(st.integers()), st.integers(), st.integers())  # type: ignore
+@given(st.lists(st.integers()), st.integers(), st.integers())
 def test_block_slice(xs: List[int], x: int, y: int):
     expected = xs[x:y]
 
@@ -278,7 +278,7 @@ def test_block_slice(xs: List[int], x: int, y: int):
     assert list(zs) == expected
 
 
-@given(st.lists(st.integers(), min_size=1), st.integers(min_value=0))  # type: ignore
+@given(st.lists(st.integers(), min_size=1), st.integers(min_value=0))
 def test_block_index(xs: List[int], x: int):
     x = x % len(xs) if x > 0 else x
     expected = xs[x]
@@ -294,7 +294,7 @@ def test_block_index(xs: List[int], x: int):
     assert y == h == i == expected
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_block_indexed(xs: List[int]):
     expected = list(enumerate(xs))
 
@@ -304,7 +304,7 @@ def test_block_indexed(xs: List[int]):
     assert list(zs) == expected
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_block_fold(xs: List[int]):
     def folder(x: int, y: int) -> int:
         return x + y
@@ -317,7 +317,7 @@ def test_block_fold(xs: List[int]):
     assert result == expected
 
 
-@given(st.integers(max_value=100))  # type: ignore
+@given(st.integers(max_value=100))
 def test_block_unfold(x: int):
     def unfolder(state: int) -> Option[tuple[int, int]]:
         if state < x:
@@ -329,7 +329,7 @@ def test_block_unfold(x: int):
     assert list(result) == list(range(x))
 
 
-@given(st.lists(st.integers()), st.integers())  # type: ignore
+@given(st.lists(st.integers()), st.integers())
 def test_block_filter(xs: List[int], limit: int):
     expected = filter(lambda x: x < limit, xs)
 
@@ -340,7 +340,7 @@ def test_block_filter(xs: List[int], limit: int):
     assert list(result) == list(expected)
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_block_sort(xs: List[int]):
     expected = sorted(xs)
     ys: Block[int] = block.of_seq(xs)
@@ -349,7 +349,7 @@ def test_block_sort(xs: List[int]):
     assert list(result) == list(expected)
 
 
-@given(st.lists(st.text(min_size=2)))  # type: ignore
+@given(st.lists(st.text(min_size=2)))
 def test_block_sort_with(xs: List[str]):
     expected = sorted(xs, key=lambda x: x[1])
     ys: Block[str] = block.of_seq(xs)
@@ -374,7 +374,7 @@ rtn: Callable[[int], Block[int]] = block.singleton
 empty: Block[Any] = block.empty
 
 
-@given(st.integers(), st.integers())  # type: ignore
+@given(st.integers(), st.integers())
 def test_block_monad_bind(x: int, y: int):
     m = rtn(x)
     f: Callable[[int], Block[int]] = lambda x: rtn(x + y)
@@ -382,7 +382,7 @@ def test_block_monad_bind(x: int, y: int):
     assert m.collect(f) == rtn(x + y)
 
 
-@given(st.integers())  # type: ignore
+@given(st.integers())
 def test_block_monad_empty_bind(value: int):
     m = empty
     f: Callable[[int], Block[int]] = lambda x: rtn(x + value)
@@ -390,7 +390,7 @@ def test_block_monad_empty_bind(value: int):
     assert m.collect(f) == m
 
 
-@given(st.integers())  # type: ignore
+@given(st.integers())
 def test_block_monad_law_left_identity(value: int):
     """Monad law left identity.
 
@@ -401,7 +401,7 @@ def test_block_monad_law_left_identity(value: int):
     assert rtn(value).collect(f) == f(value)
 
 
-@given(st.integers())  # type: ignore
+@given(st.integers())
 def test_block_monad_law_right_identity(value: int):
     r"""Monad law right identity.
 
@@ -412,7 +412,7 @@ def test_block_monad_law_right_identity(value: int):
     assert m.collect(rtn) == m
 
 
-@given(st.integers())  # type: ignore
+@given(st.integers())
 def test_block_monad_law_associativity(value: int):
     r"""Monad law associativity.
 
@@ -425,7 +425,7 @@ def test_block_monad_law_associativity(value: int):
     assert m.collect(f).collect(g) == m.collect(lambda x: f(x).collect(g))
 
 
-@given(st.integers())  # type: ignore
+@given(st.integers())
 def test_block_monad_law_associativity_empty(value: int):
     # (m >>= f) >>= g is just like doing m >>= (\x -> f x >>= g)
     f: Callable[[int], Block[int]] = lambda x: rtn(x + 1000)
@@ -436,7 +436,7 @@ def test_block_monad_law_associativity_empty(value: int):
     assert m.collect(f).collect(g) == m.collect(lambda x: f(x).collect(g))
 
 
-@given(st.lists(st.integers()))  # type: ignore
+@given(st.lists(st.integers()))
 def test_block_monad_law_associativity_iterable(xs: List[int]):
     # (m >>= f) >>= g is just like doing m >>= (\x -> f x >>= g)
     f: Callable[[int], Block[int]] = lambda x: rtn(x + 10)

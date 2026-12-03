@@ -1,4 +1,3 @@
-# pyright: reportPrivateUsage=false
 # Inspect task and listener registries to verify lifecycle cleanup.
 import asyncio
 from collections.abc import Callable

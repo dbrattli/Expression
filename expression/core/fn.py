@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import functools
 from collections.abc import Awaitable, Callable
-from typing import cast
 
 
 class TailCall[**P]:
@@ -30,10 +29,8 @@ def tailrec[**P, TResult](fn: Callable[P, TailCallResult[TResult, P]]) -> Callab
 
     def trampoline(bouncer: TailCallResult[TResult, P]) -> TResult:
         while isinstance(bouncer, TailCall):
-            bouncer = cast(TailCall[P], bouncer)
-
-            args, kw = bouncer.args, bouncer.kw
-            bouncer = fn(*args, **kw)  # pyrefly: ignore[invalid-param-spec]
+            call: TailCall[P] = bouncer
+            bouncer = fn(*call.args, **call.kw)  # pyrefly: ignore[invalid-param-spec]
 
         return bouncer
 
@@ -51,9 +48,8 @@ def tailrec_async[**P, TResult](
 
     async def trampoline(bouncer: TailCallResult[TResult, P]) -> TResult:
         while isinstance(bouncer, TailCall):
-            bouncer = cast(TailCall[P], bouncer)
-            args, kw = bouncer.args, bouncer.kw
-            bouncer = await fn(*args, **kw)  # pyrefly: ignore[invalid-param-spec]
+            call: TailCall[P] = bouncer
+            bouncer = await fn(*call.args, **call.kw)  # pyrefly: ignore[invalid-param-spec]
 
         return bouncer
 

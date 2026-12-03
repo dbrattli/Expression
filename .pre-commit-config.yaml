@@ -16,19 +16,9 @@ repos:
     repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.16.3
   - hooks:
-      - id: pyright
-        name: pyright
-        entry: python scripts/check_typing.py
-        language: node
-        language_version: lts
-        pass_filenames: false
-        types: [python]
-        additional_dependencies: ["pyright@1.1.414"]
-    repo: local
-  - hooks:
       - id: pyrefly
         name: pyrefly
-        entry: pyrefly check
+        entry: python scripts/check_typing.py
         language: python
         pass_filenames: false
         types: [python]

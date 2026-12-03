@@ -19,7 +19,7 @@ from queue import Empty, SimpleQueue
 
 from expression.system import CancellationToken, ObjectDisposedException
 
-from .aiotools import _start_task  # pyright: ignore[reportPrivateUsage]
+from .aiotools import _start_task
 
 
 class AsyncReplyChannel[Reply]:

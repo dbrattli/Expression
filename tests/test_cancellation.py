@@ -110,4 +110,4 @@ def test_registration_disposal_after_cancellation():
     registration.dispose()
     registration.dispose()
     assert called == [True]
-    assert not source._listeners  # pyright: ignore[reportPrivateUsage]
+    assert not source._listeners
