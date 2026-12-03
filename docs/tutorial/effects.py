@@ -39,9 +39,8 @@ Each `yield from iter(step)` unwraps one `Result` into a local variable. An `Err
 short-circuits the builder before subsequent steps run.
 
 Wrapping the step in `iter()` does not change the behaviour: `yield from step` runs the
-same way. It is there for type checkers. Pyright loses the value's type when the step
-is an `Option` or `Result` union rather than a single case, and Pyrefly needs `iter()`
-to see the type at all.
+same way. It is there for type checkers: Pyrefly needs `iter()` to see the value's type
+at all.
 
 The `option`, `seq`, `async_option`, `async_result`, and `async_try` builders follow the
 same idea for their respective return types. Use a builder only when it makes a workflow

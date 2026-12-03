@@ -39,15 +39,13 @@ assert total_direct("2", "three") == Error("Count must be numeric.")
 # %% [markdown]
 """
 `yield from step` without `iter()` behaves the same at runtime, but type checkers follow
-the `iter()` form more reliably. Pyright loses the value's type when the step is an
-`Option` or `Result` union rather than a single case such as `Some(1)`, and Pyrefly needs
-`iter()` to see the type at all.
+the `iter()` form more reliably. Pyrefly needs `iter()` to see the value's type at all.
 
 ## Preserve types in Option workflows
 
 Python's generator type models every `yield` and sent value with one type parameter.
 For an Option workflow with differently typed intermediate values, use a generator
-comprehension. Pyright can infer each binding independently:
+comprehension. The type checker can then infer each binding independently:
 """
 # %%
 @effect.option[int]()
