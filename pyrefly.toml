@@ -1,0 +1,31 @@
+project-includes = [
+    "expression",
+    "scripts",
+    "tests",
+    "README.py",
+    "docs/guides",
+    "docs/tutorial",
+]
+python-version = "3.12.0"
+# Resolve dependencies from the project environment, as pyrightconfig.json does.
+python-interpreter-path = ".venv/bin/python"
+infer-with-first-use = false
+
+[errors]
+missing-import = "ignore"
+
+# The README shows the canonical `x = yield from Some(42)` spelling. Pyrefly does
+# not yet read the generator types from `__iter__` there; see the effects guide.
+[[sub-config]]
+matches = "README.py"
+
+[sub-config.errors]
+invalid-yield = "ignore"
+
+# Pyrefly substitutes a class type variable's default into the implementation
+# signature when comparing overloads, so `Ok[_U]` is checked against `Ok[Never]`.
+[[sub-config]]
+matches = "expression/core/_result_*.py"
+
+[sub-config.errors]
+inconsistent-overload = "ignore"

@@ -335,7 +335,7 @@ class Block(Collection[_TSource], PipeMixin):
 
     @staticmethod
     def range(*args: int, **kw: int) -> Block[int]:
-        return range(*args, **kw)
+        return Block(builtins.range(*args, **kw))
 
     def reduce(
         self,

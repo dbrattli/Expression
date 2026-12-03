@@ -25,3 +25,12 @@ repos:
         types: [python]
         additional_dependencies: ["pyright@1.1.414"]
     repo: local
+  - hooks:
+      - id: pyrefly
+        name: pyrefly
+        entry: pyrefly check
+        language: python
+        pass_filenames: false
+        types: [python]
+        additional_dependencies: ["pyrefly==1.5.1"]
+    repo: local

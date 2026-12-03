@@ -99,7 +99,7 @@ class AsyncSeq[TSource](AsyncIterable[TSource]):
 
     @classmethod
     def range(cls, *args: int, **kw: int) -> "AsyncSeq[int]":
-        return AsyncSeq(_AsyncSeqGen(lambda: range(*args, **kw)))
+        return AsyncSeq(_AsyncSeqGen(lambda: range(*args, **kw)))  # pyrefly: ignore[bad-argument-type]
 
     def __aiter__(self) -> AsyncIterator[TSource]:
         return self._ai.__aiter__()

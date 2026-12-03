@@ -28,7 +28,7 @@ release pull requests. Do not hand-edit generated release entries.
 
 Write Python compatible with 3.12 and follow PEP 8. Ruff enforces a 120-character line
 limit, import ordering, Google-style docstrings, and the configured lint rules; Pyright
-runs in strict mode. Use four-space indentation, `snake_case` for functions and modules,
+runs in strict mode, and Pyrefly runs alongside it using `pyrefly.toml`. Use four-space indentation, `snake_case` for functions and modules,
 `PascalCase` for classes and tagged-union types, and leading underscores for internal
 symbols. Add precise type hints to public functions and methods. Preserve the project's
 Pythonic, pipe-friendly APIs and avoid unnecessary operator overloading or exposed

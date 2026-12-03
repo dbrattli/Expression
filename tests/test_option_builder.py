@@ -1,7 +1,7 @@
 """Tests for option builder implementation."""
 
 from collections.abc import Generator
-from typing import List, cast
+from typing import List
 
 from pytest import raises
 
@@ -105,7 +105,7 @@ def test_option_builder_yield_from_some():
 
     @effect.option[int]()
     def fn() -> Generator[int, int, int]:
-        x: int = yield from Some(42)
+        x: int = yield from iter(Some(42))
         return x + 1
 
     computation = fn()
@@ -134,7 +134,7 @@ def test_option_builder_multiple_operations():
     @effect.option[int]()
     def fn() -> Generator[int, int, int]:
         x: int = yield 42
-        y: int = yield from Some(43)
+        y: int = yield from iter(Some(43))
         z: int = yield 44
         return x + y + z
 
@@ -157,8 +157,7 @@ def test_option_builder_nested():
     @effect.option[int]()
     def outer() -> Generator[int, int, int]:
         x: int = yield 42
-        # Pyright #11881 loses the return type for a union of iterable cases.
-        y = cast(int, (yield from inner(x)))  # Nested computation
+        y = yield from iter(inner(x))  # Nested computation
         return y + 1
 
     computation = outer()
@@ -171,8 +170,9 @@ def test_option_builder_throws():
 
     @effect.option[int]()
     def fn() -> Generator[int, int, int]:
+        if False:
+            yield 42  # Never reached; makes this a generator
         raise CustomException(error)
-        yield 42  # Should not reach here
 
     with raises(CustomException) as ex_info:
         fn()
@@ -216,8 +216,9 @@ def test_option_builder_return_nothing():
 
     @effect.option[Option[int]]()
     def fn() -> Generator[Option[int], Option[int], Option[int]]:
+        if False:
+            yield  # Never reached; makes this a generator
         return NOTHING
-        yield  # Should not reach here
 
     computation = fn()
     match computation:
@@ -268,7 +269,7 @@ def test_option_builder_projection_int_str():
         z: str = "Not found"
         for x in Some(42.0):
             for y in Some(int(x)):
-                z = yield from Some(str(y))
+                z = yield from iter(Some(str(y)))
 
         return z
 
@@ -287,7 +288,7 @@ def test_option_builder_yield_from_nothing_short_circuit():
         x = yield from NOTHING  # Short circuits here
 
         # The rest should not execute
-        y = yield from Some(43)
+        y = yield from iter(Some(43))
         return x + y
 
     computation = fn()
@@ -321,8 +322,9 @@ def test_option_builder_runtime_error_propagates():
 
     @effect.option[int]()
     def fn() -> Generator[int, int, int]:
+        if False:
+            yield 42  # Never reached; makes this a generator
         raise RuntimeError("boom")
-        yield 42  # Should not reach here
 
     with raises(RuntimeError, match="boom"):
         fn()

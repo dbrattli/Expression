@@ -1,7 +1,7 @@
 """Tests for result builder implementation."""
 
 from collections.abc import Generator
-from typing import List, cast
+from typing import List
 
 from pytest import raises
 
@@ -104,7 +104,7 @@ def test_result_builder_yield_from_ok():
 
     @effect.result[int, str]()
     def fn() -> Generator[int, int, int]:
-        x: int = yield from Ok(42)
+        x: int = yield from iter(Ok(42))
         return x + 1
 
     computation = fn()
@@ -137,7 +137,7 @@ def test_result_builder_multiple_operations():
     @effect.result[int, str]()
     def fn() -> Generator[int, int, int]:
         x: int = yield 42
-        y: int = yield from Ok(43)
+        y: int = yield from iter(Ok(43))
         z: int = yield 44
         return x + y + z
 
@@ -160,8 +160,7 @@ def test_result_builder_nested():
     @effect.result[int, str]()
     def outer() -> Generator[int, int, int]:
         x: int = yield 42
-        # Pyright #11881 loses the return type for a union of iterable cases.
-        y = cast(int, (yield from inner(x)))  # Nested computation
+        y = yield from iter(inner(x))  # Nested computation
         return y + 1
 
     computation = outer()
@@ -174,8 +173,9 @@ def test_result_builder_throws():
 
     @effect.result[int, str]()
     def fn() -> Generator[int, int, int]:
+        if False:
+            yield 42  # Never reached; makes this a generator
         raise CustomException(error)
-        yield 42  # Should not reach here
 
     with raises(CustomException) as ex_info:
         fn()
@@ -219,8 +219,9 @@ def test_result_builder_return_error_wrapped():
 
     @effect.result[Result[int, str], str]()
     def fn() -> Generator[Result[int, str], Result[int, str], Result[int, str]]:
+        if False:
+            yield  # Never reached; makes this a generator
         return Error("error")
-        yield  # Should not reach here
 
     computation = fn()
     match computation:
@@ -276,7 +277,7 @@ def test_result_builder_projection_int_str():
         z: str = "Not found"
         for x in Ok(42.0):
             for y in Ok(int(x)):
-                z = yield from Ok(str(y))
+                z = yield from iter(Ok(str(y)))
 
         return z
 
@@ -295,7 +296,7 @@ def test_result_builder_yield_from_error_short_circuit():
         x = yield from Error("error")  # Short circuits here
 
         # The rest should not execute
-        y = yield from Ok(43)
+        y = yield from iter(Ok(43))
         return x + y
 
     computation = fn()
@@ -333,8 +334,9 @@ def test_result_builder_runtime_error_propagates():
 
     @effect.result[int, str]()
     def fn() -> Generator[int, int, int]:
+        if False:
+            yield 42  # Never reached; makes this a generator
         raise RuntimeError("boom")
-        yield 42  # Should not reach here
 
     with raises(RuntimeError, match="boom"):
         fn()

@@ -79,7 +79,11 @@ class Ok(PipeMixin, Generic[_T]):  # noqa: UP046 - Python 3.12 cannot express ty
 
     def apply(self, function: Result[Callable[[_T], _U], _F]) -> Result[_U, _F]:
         """Apply a successful function to the value."""
-        return function.map(lambda mapper: mapper(self.ok))
+        match function:
+            case Ok(ok=mapper):
+                return Ok(mapper(self.ok))
+            case Error():
+                return function
 
     def map_error(self, mapper: Callable[[Never], _F]) -> Ok[_T]:
         """Preserve this successful result."""
@@ -134,8 +138,9 @@ class Ok(PipeMixin, Generic[_T]):  # noqa: UP046 - Python 3.12 cannot express ty
         return self.ok
 
     def __await__(self) -> Generator[_T, object, _T]:
+        if False:
+            yield
         return self.ok
-        yield
 
     def __str__(self) -> str:
         return f"Ok {self.ok}"
@@ -228,12 +233,14 @@ class Error(PipeMixin, Generic[_E]):  # noqa: UP046 - Python 3.12 cannot express
         return NOTHING
 
     def __iter__(self) -> Generator[Never, object, Never]:
+        if False:
+            yield
         raise EffectError(self)
-        yield
 
     def __await__(self) -> Generator[Never, object, Never]:
+        if False:
+            yield
         raise EffectError(self)
-        yield
 
     def __str__(self) -> str:
         return f"Error {self.error}"
