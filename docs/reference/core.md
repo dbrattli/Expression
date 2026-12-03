@@ -19,14 +19,15 @@ Use the detailed module pages for all members: {doc}`Option <option>`,
 
 ## Casting helpers
 
-`upcast(Base, value)` and `downcast(Derived, value)` return the original object
+`upcast(Base)(value)` and `downcast(Derived, value)` return the original object
 after checking it with `isinstance`; they do not convert it. Incompatible values
 raise `TypeError`, including when Python runs with optimization (`-O`).
 `try_downcast(Derived, value)` returns `None` for an incompatible value.
 
-The target determines the return type, but the uncurried `upcast` API does not
-statically enforce the inheritance relationship. A curried form is planned for
-the next major release so the target can be fixed before checking the value.
+`upcast` is curried so the target is fixed before the value is checked: a type
+checker rejects `upcast(Base)(value)` when `value` is not statically a `Base`,
+and `upcast(Base)` works as a pipe stage. Version 7.0 replaced the previous
+two-argument `upcast(Base, value)` form.
 
 Targets must support `isinstance`. Parameterized generics such as `list[int]`
 and `list[Any]` raise `TypeError` in all three helpers. In particular,

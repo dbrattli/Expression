@@ -330,6 +330,23 @@ def test_option_filter_some():
     assert xs.filter(lambda x: x > 42) == Nothing()
 
 
+def test_option_filter_pipe_stage():
+    def above_41(value: int) -> bool:
+        return value > 41
+
+    some: Option[int] = Some(42)
+    assert pipe(some, option.filter(above_41)) == Some(42)
+    assert pipe(Some(1), option.filter(above_41)) == Nothing()
+    assert pipe(NOTHING, option.filter(above_41)) is NOTHING
+
+
+def test_curry_flipped_alias_is_removed():
+    import expression
+
+    assert not hasattr(expression, "curry_flipped")
+    assert not hasattr(option, "model_dump")
+
+
 def test_option_none_to_list():
     xs = Nothing()
     assert xs.to_list() == []
@@ -613,9 +630,9 @@ def test_tagged_none_payload_and_nesting_roundtrip():
     assert len(set(encoded)) == len(cases)
     assert [adapter.validate_json(value) for value in encoded] == cases
     assert adapter.validate_json(b'{"tag":"none"}') is Nothing()
-    assert option.model_dump(Some(None)) == {"tag": "some", "some": None}
-    assert option.model_dump(Some(Nothing())) == {"tag": "some", "some": {"tag": "none"}}
-    assert option.model_dump(Some(Some(1))) == {"tag": "some", "some": {"tag": "some", "some": 1}}
+    assert option.dict(Some(None)) == {"tag": "some", "some": None}
+    assert option.dict(Some(Nothing())) == {"tag": "some", "some": {"tag": "none"}}
+    assert option.dict(Some(Some(1))) == {"tag": "some", "some": {"tag": "some", "some": 1}}
 
 
 @pytest.mark.parametrize(

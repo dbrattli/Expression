@@ -120,7 +120,9 @@ class AsyncSeq[TSource](AsyncIterable[TSource]):
         """
         return self._derive(choose(chooser))
 
-    def collect[TResult](self, mapping: Callable[[TSource], AsyncIterable[TResult]]) -> "AsyncSeq[TResult]":
+    def collect[TResult](
+        self, mapping: Callable[[TSource], Iterable[TResult] | AsyncIterable[TResult]]
+    ) -> "AsyncSeq[TResult]":
         """Collect items from the sequence.
 
         Applies the given function to each element of the sequence and
@@ -128,7 +130,8 @@ class AsyncSeq[TSource](AsyncIterable[TSource]):
         as `bind` or `flat_map` in other languages.
 
         Args:
-            mapping: The function that generates an async iterable for each element.
+            mapping: The function that generates an ordinary or async iterable
+                for each element.
 
         Returns:
             An async sequence yielding all items from the inner iterables.
@@ -203,7 +206,12 @@ class AsyncSeq[TSource](AsyncIterable[TSource]):
         return AsyncSeq(_AsyncSeqGen(_scan))
 
     def take(self, count: int) -> "AsyncSeq[TSource]":
-        """Returns the first N elements of the sequence."""
+        """Returns the first N elements of the sequence.
+
+        At most N source items are requested; a one-shot source keeps the rest.
+        The source is not closed, so wrap an async generator in
+        ``contextlib.aclosing`` when its cleanup must run promptly.
+        """
 
         async def _take(source: AsyncIterable[TSource]) -> AsyncIterable[TSource]:
             if count <= 0:
@@ -230,7 +238,10 @@ class AsyncSeq[TSource](AsyncIterable[TSource]):
         return self._derive(_skip)
 
     async def head(self) -> TSource:
-        """Returns the first element of the sequence."""
+        """Returns the first element of the sequence.
+
+        Only one source item is requested, and the source is not closed.
+        """
         async for value in self:
             return value
         raise ValueError("Sequence contains no elements")
@@ -282,12 +293,14 @@ class AsyncSeq[TSource](AsyncIterable[TSource]):
 
 
 def append[TSource](
-    other: AsyncIterable[TSource],
-) -> Callable[[AsyncIterable[TSource]], AsyncIterable[TSource]]:
-    async def _append(source: AsyncIterable[TSource]) -> AsyncIterable[TSource]:
-        async for value in source:
+    other: Iterable[TSource] | AsyncIterable[TSource],
+) -> Callable[[Iterable[TSource] | AsyncIterable[TSource]], AsyncIterable[TSource]]:
+    """Lazily yield the source followed by another ordinary or async iterable."""
+
+    async def _append(source: Iterable[TSource] | AsyncIterable[TSource]) -> AsyncIterable[TSource]:
+        async for value in _iterate(source):
             yield value
-        async for value in other:
+        async for value in _iterate(other):
             yield value
 
     return _append
@@ -381,16 +394,119 @@ def choose[TSource, TResult](
 
 
 def collect[TSource, TResult](
-    mapping: Callable[[TSource], AsyncIterable[TResult]],
+    mapping: Callable[[TSource], Iterable[TResult] | AsyncIterable[TResult]],
 ) -> Callable[[Iterable[TSource] | AsyncIterable[TSource]], AsyncIterable[TResult]]:
-    """Lazily flatten the async iterables mapped from an ordinary or async iterable."""
+    """Lazily flatten the ordinary or async iterables mapped from each item."""
 
     async def _collect(source: Iterable[TSource] | AsyncIterable[TSource]) -> AsyncIterable[TResult]:
         async for value in _iterate(source):
-            async for item in mapping(value):
+            async for item in _iterate(mapping(value)):
                 yield item
 
     return _collect
+
+
+async def concat[TSource](
+    sources: Iterable[Iterable[TSource] | AsyncIterable[TSource]]
+    | AsyncIterable[Iterable[TSource] | AsyncIterable[TSource]],
+) -> AsyncIterable[TSource]:
+    """Lazily flatten an ordinary or async iterable of ordinary or async iterables."""
+    async for source in _iterate(sources):
+        async for item in _iterate(source):
+            yield item
+
+
+def take[TSource](
+    count: int,
+) -> Callable[[Iterable[TSource] | AsyncIterable[TSource]], AsyncIterable[TSource]]:
+    """Lazily yield at most the first `count` items.
+
+    At most `count` source items are requested; a one-shot source keeps the
+    rest. The source is not closed, so wrap an async generator in
+    ``contextlib.aclosing`` when its cleanup must run promptly.
+    """
+
+    async def _take(source: Iterable[TSource] | AsyncIterable[TSource]) -> AsyncIterable[TSource]:
+        if count <= 0:
+            return
+        i = 0
+        async for value in _iterate(source):
+            yield value
+            i += 1
+            if i >= count:
+                break
+
+    return _take
+
+
+def skip[TSource](
+    count: int,
+) -> Callable[[Iterable[TSource] | AsyncIterable[TSource]], AsyncIterable[TSource]]:
+    """Lazily yield the items after the first `count` items."""
+
+    async def _skip(source: Iterable[TSource] | AsyncIterable[TSource]) -> AsyncIterable[TSource]:
+        i = 0
+        async for value in _iterate(source):
+            if i >= count:
+                yield value
+            i += 1
+
+    return _skip
+
+
+def tail[TSource](source: Iterable[TSource] | AsyncIterable[TSource]) -> AsyncIterable[TSource]:
+    """Lazily yield every item except the first."""
+    return skip(1)(source)
+
+
+async def head[TSource](source: Iterable[TSource] | AsyncIterable[TSource]) -> TSource:
+    """Return the first item, or raise `ValueError` for an empty source.
+
+    Only one source item is requested, and the source is not closed.
+    """
+    async for value in _iterate(source):
+        return value
+    raise ValueError("Sequence contains no elements")
+
+
+async def length(source: Iterable[object] | AsyncIterable[object]) -> int:
+    """Consume an ordinary or async iterable and return its item count."""
+    count = 0
+    async for _ in _iterate(source):
+        count += 1
+    return count
+
+
+def fold[TSource, TState](
+    folder: Callable[[TState, TSource], TState], state: TState
+) -> Callable[[Iterable[TSource] | AsyncIterable[TSource]], Coroutine[Any, Any, TState]]:
+    """Consume an ordinary or async iterable, threading a synchronous accumulator.
+
+    Return the initial state for empty input. Await the resulting coroutine.
+    """
+
+    async def _fold(source: Iterable[TSource] | AsyncIterable[TSource]) -> TState:
+        result = state
+        async for value in _iterate(source):
+            result = folder(result, value)
+        return result
+
+    return _fold
+
+
+def scan[TSource, TState](
+    scanner: Callable[[TState, TSource], TState], state: TState
+) -> Callable[[Iterable[TSource] | AsyncIterable[TSource]], AsyncIterable[TState]]:
+    """Lazily yield the initial state and each synchronous accumulator update."""
+
+    async def _scan(source: Iterable[TSource] | AsyncIterable[TSource]) -> AsyncIterable[TState]:
+        result = state
+        yield result
+        async for value in _iterate(source):
+            result = scanner(result, value)
+            yield result
+
+    return _scan
 
 
 async def _iterate[TSource](source: Iterable[TSource] | AsyncIterable[TSource]) -> AsyncIterator[TSource]:

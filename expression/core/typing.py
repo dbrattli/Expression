@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from abc import abstractmethod
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any, Protocol
 
 
@@ -53,20 +53,25 @@ class ModelField:
         raise NotImplementedError
 
 
-# TODO: In the next major Expression release, use upcast(Base)(value) so the
-# target type is fixed before checking the value, allowing static rejection
-# of invalid upcasts. Keep the uncurried API for compatibility in this release.
-def upcast[Base](type: type[Base], expr: object) -> Base:
+def upcast[Base](type: type[Base]) -> Callable[[Base], Base]:
     """View a value as the requested base type without converting it.
 
-    The target alone determines the return type. Python's type inference
-    cannot enforce the widening relationship in this two-argument API,
-    so compatibility is checked at runtime using `downcast`. A mismatch
-    raises `TypeError`, including under `python -O`.
+    The target is fixed first, so `upcast(Base)(value)` lets a type checker
+    reject a value that is not statically a `Base`. The returned function is
+    also a pipe stage: `pipe(value, upcast(Base))`. Compatibility is still
+    checked at runtime using `downcast`; a mismatch raises `TypeError`,
+    including under `python -O`.
 
-    Targets must support `isinstance`; parameterized generics are unsupported.
+    Targets must support `isinstance`; parameterized generics are unsupported
+    and raise `TypeError` when the target is given.
     """
-    return downcast(type, expr)
+    # Reject unsupported targets eagerly rather than when the stage is applied.
+    isinstance(None, type)
+
+    def _upcast(expr: Base) -> Base:
+        return downcast(type, expr)
+
+    return _upcast
 
 
 def downcast[Derived](type: type[Derived], expr: object) -> Derived:

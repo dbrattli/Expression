@@ -4,6 +4,9 @@ The collection modules provide functional operations over Python iterables plus 
 collection types. See [Work with collections](../guides/collection-types) before choosing an
 API.
 
+`AsyncSeq` is exported from `expression.collections` alongside `Seq`, `Block`, and
+`Map`.
+
 Detailed module references are available for {doc}`Seq <seq>`, {doc}`Block <block>`,
 {doc}`Map <map>`, and {doc}`TypedArray <array>`.
 
@@ -13,6 +16,15 @@ while `skip_last(0)` preserves all elements. For example,
 
 `AsyncSeq.take(n)` consumes at most `n` source items. Taking zero items does not
 advance the source, and completing the result does not request an extra item.
+`take` and `head` leave the source open, so a one-shot source keeps its remaining
+items. When the source is an async generator whose cleanup must run promptly,
+wrap it in `contextlib.aclosing`.
+
+`take`, `skip`, `tail`, `scan`, `fold`, `head`, `length`, and `concat` also exist
+as module-level `asyncseq` functions for pipelines, for example
+`pipe(source, asyncseq.skip(1), asyncseq.take(2))`. Like the callback-taking
+functions, they accept ordinary or async iterables; so do `collect` callbacks
+and `append`.
 
 `sum` and `sum_by` use Python's summation behavior: empty input returns integer
 `0`, even when the element or projection type is `float` or `Decimal`. Their

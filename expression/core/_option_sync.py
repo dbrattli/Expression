@@ -251,9 +251,15 @@ def to_result_with[TSource, TError](value: Option[TSource], error: Callable[[], 
     return value.to_result_with(error)
 
 
-def model_dump(value: Option[object]) -> builtins.dict[str, object]:
+def dict(value: Option[object]) -> builtins.dict[str, object]:
     """Encode an option using its tagged wire representation."""
     return value.dict()
+
+
+@curry_flip(1)
+def filter[TSource](option: Option[TSource], predicate: Callable[[TSource], bool]) -> Option[TSource]:
+    """Keep the payload only when it satisfies the predicate."""
+    return option.filter(predicate)
 
 
 def default_arg[TSource, T1](value: Option[TSource], default_value: T1) -> TSource | T1:
