@@ -92,9 +92,9 @@ def test_compose_associative(x: int, y: int, z: int):
 
     rn = compose(fn, compose(gn, hn))
     # right associative
-    rn_: Func = lambda x: (lambda b: hn(gn(b)))(fn(x))  # type: ignore # noqa
+    rn_: Func = lambda x: (lambda b: hn(gn(b)))(fn(x))  # noqa
     ln: Func = compose(compose(fn, gn), hn)
     # left associative
-    ln_: Func = lambda x: hn((lambda b: gn(fn(b)))(x))  # type: ignore # noqa
+    ln_: Func = lambda x: hn((lambda b: gn(fn(b)))(x))  # noqa
 
     assert cn(x) == cn_(x) == rn(x) == rn_(x) == ln(x) == ln_(x)

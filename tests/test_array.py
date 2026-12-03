@@ -41,10 +41,13 @@ def test_array_create_bytes():
 
 
 def test_array_map_int_to_str():
+    def to_text(value: int) -> str:
+        return str(value)
+
     xs = array.of_seq([1, 2, 3])
     assert len(xs) == 3
 
-    ys: TypedArray[str] = pipe(xs, array.map(str))  # pyrefly: ignore[bad-argument-type]
+    ys: TypedArray[str] = pipe(xs, array.map(to_text))
     assert len(ys) == 3
     assert ys.typecode == array.TypeCode.Any
     assert ys == TypedArray(["1", "2", "3"])
