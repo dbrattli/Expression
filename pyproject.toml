@@ -32,9 +32,6 @@ all = ["pydantic>=2.11.0,<3.0.0"]
 [project.urls]
 Homepage = "https://github.com/cognitedata/Expression"
 
-[tool.hatch.version]
-path = "expression/_version.py"
-
 [dependency-groups]
 dev = [
     "pytest-asyncio>=1.4.0,<2",
@@ -50,16 +47,21 @@ dev = [
 ]
 
 
+[tool.hatch.version]
+path = "expression/_version.py"
+
 [tool.ruff]
 # Keep in sync with .pre-commit-config.yaml
 line-length = 120
 target-version = "py312"
+exclude = ["tests", "docs"]
+
+[tool.ruff.lint]
 # D100: Missing docstring in public module
 # D104: Missing docstring in public package
 # D105: Missing docstring in magic method
-lint.ignore = ["D100", "D101", "D102", "D103", "D105", "D107"]
-lint.select = ["D", "E", "W",  "F", "I", "T", "RUF", "TID", "UP"]
-exclude = ["tests", "docs"]
+ignore = ["D100", "D101", "D102", "D103", "D105", "D107"]
+select = ["D", "E", "W",  "F", "I", "T", "RUF", "TID", "UP"]
 
 [tool.ruff.lint.per-file-ignores]
 # Keep legacy consumer syntax covered by the negative typing fixtures.
