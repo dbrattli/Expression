@@ -86,80 +86,52 @@ class TypeCode(Enum):
     Any = "a"
 
 
+# Scalar marker types and the type code of the array that stores them.
+_SCALAR_TYPE_CODES: tuple[tuple[type, TypeCode], ...] = (
+    (int8, TypeCode.Int8),
+    (int16, TypeCode.Int16),
+    (int32, TypeCode.Int32),
+    (int64, TypeCode.Int64),
+    (uint8, TypeCode.Uint8),
+    (uint16, TypeCode.Uint16),
+    (uint32, TypeCode.Uint32),
+    (uint64, TypeCode.Uint64),
+    (float32, TypeCode.Float),
+    (float64, TypeCode.Double),
+    (double, TypeCode.Double),
+)
+
+
+def _scalar_type_code(value: object) -> TypeCode:
+    return next((code for scalar, code in _SCALAR_TYPE_CODES if isinstance(value, scalar)), TypeCode.Any)
+
+
 def array_from_typecode(type_code: TypeCode, initializer: Iterable[Any] | None) -> _Array[Any]:
     arr: _Array[Any] = list(initializer if initializer else [])
-    if type_code == TypeCode.Byte:
-        return bytearray(arr)
-    elif type_code == TypeCode.Int8:
-        return array.array("b", arr)
-    elif type_code == TypeCode.Uint8:
-        return array.array("B", arr)
-    elif type_code == TypeCode.Int16:
-        return array.array("h", arr)
-    elif type_code == TypeCode.Uint16:
-        return array.array("H", arr)
-    elif type_code == TypeCode.Int32:
-        return array.array("l", arr)
-    elif type_code == TypeCode.Uint32:
-        return array.array("L", arr)
-    elif type_code == TypeCode.Int64:
-        return array.array("q", arr)
-    elif type_code == TypeCode.Uint64:
-        return array.array("Q", arr)
-    elif type_code == TypeCode.Float:
-        return array.array("f", arr)
-    elif type_code == TypeCode.Double:
-        return array.array("d", arr)
-    return arr
+    match type_code:
+        case TypeCode.Byte:
+            return bytearray(arr)
+        case TypeCode.Any:
+            return arr
+        case _:
+            # Every other type code is named after its `array.array` code.
+            return array.array(type_code.value, arr)
 
 
 def array_from_initializer(
     initializer: Iterable[Any] | None = None,
 ) -> tuple[_Array[Any], TypeCode]:
+    if isinstance(initializer, bytearray):
+        return initializer, TypeCode.Byte
+    if isinstance(initializer, bytes):
+        return bytearray(initializer), TypeCode.Byte
+
     # Use list as the default array
     arr: _Array[Any] = list(initializer if initializer else [])
-    type_code = TypeCode.Any
-
-    if isinstance(initializer, bytearray):
-        arr = initializer
-        type_code = TypeCode.Byte
-    elif isinstance(initializer, bytes):
-        arr = bytearray(initializer)
-        type_code = TypeCode.Byte
-    elif arr:
-        arr0 = arr[0]
-        if isinstance(arr0, int8):
-            arr = array.array("b", arr)
-            type_code = TypeCode.Int8
-        elif isinstance(arr0, int16):
-            arr = array.array("h", arr)
-            type_code = TypeCode.Int16
-        elif isinstance(arr0, int32):
-            arr = array.array("l", arr)
-            type_code = TypeCode.Int32
-        elif isinstance(arr0, int64):
-            arr = array.array("l", arr)
-            type_code = TypeCode.Int64
-        elif isinstance(arr0, uint8):
-            arr = array.array("B", arr)
-            type_code = TypeCode.Uint8
-        elif isinstance(arr0, uint16):
-            arr = array.array("H", arr)
-            type_code = TypeCode.Uint16
-        elif isinstance(arr0, uint32):
-            arr = array.array("L", arr)
-            type_code = TypeCode.Uint32
-        elif isinstance(arr0, uint64):
-            arr = array.array("Q", arr)
-            type_code = TypeCode.Uint64
-        elif isinstance(arr0, float32):
-            arr = array.array("f", arr)
-            type_code = TypeCode.Float
-        elif isinstance(arr0, float64 | double):
-            arr = array.array("d", arr)
-            type_code = TypeCode.Double
-
-    return arr, type_code
+    type_code = _scalar_type_code(arr[0]) if arr else TypeCode.Any
+    if type_code is TypeCode.Any:
+        return arr, type_code
+    return array.array(type_code.value, arr), type_code
 
 
 class TypedArray[TSource](MutableSequence[TSource], PipeMixin):
