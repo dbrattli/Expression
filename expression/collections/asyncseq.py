@@ -1,3 +1,6 @@
+# `range` mirrors the builtin `range(start, stop, step)` signature.
+# esa-ignore-file: primitive-obsession
+
 import builtins
 import itertools
 from collections.abc import AsyncIterable, AsyncIterator, Awaitable, Callable, Coroutine, Iterable

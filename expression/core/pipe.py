@@ -12,6 +12,10 @@ Example:
     >>> assert pipe(v, fn, gn) == gn(fn(v))
 """
 
+# Each overload types one more piped function, so the parameter count is the arity
+# being typed and cannot be grouped into an object.
+# esa-ignore-file: parameters
+
 from collections.abc import Callable
 from typing import Any, Unpack, cast, overload
 

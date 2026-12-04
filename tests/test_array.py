@@ -472,3 +472,38 @@ def test_array_sum_preserves_projection_type_and_empty_zero():
     result = TypedArray[int]().sum_by(float)
     assert result == 0
     assert type(result) is int
+
+
+@pytest.mark.parametrize(
+    ("scalar", "type_code"),
+    [
+        (array.int8, array.TypeCode.Int8),
+        (array.int16, array.TypeCode.Int16),
+        (array.int32, array.TypeCode.Int32),
+        (array.int64, array.TypeCode.Int64),
+        (array.uint8, array.TypeCode.Uint8),
+        (array.uint16, array.TypeCode.Uint16),
+        (array.uint32, array.TypeCode.Uint32),
+        (array.uint64, array.TypeCode.Uint64),
+        (array.float32, array.TypeCode.Float),
+        (array.float64, array.TypeCode.Double),
+        (array.double, array.TypeCode.Double),
+    ],
+)
+def test_array_storage_agrees_between_initializer_and_typecode(scalar: type, type_code: array.TypeCode):
+    values = [scalar(1), scalar(2)]
+
+    inferred, inferred_code = array.array_from_initializer(values)
+    explicit = array.array_from_typecode(type_code, values)
+
+    assert inferred_code is type_code
+    assert inferred.typecode == explicit.typecode == type_code.value  # type: ignore[union-attr]
+    assert list(inferred) == list(explicit) == values
+
+
+def test_array_from_initializer_keeps_bytes_and_untyped_values():
+    raw = bytearray(b"ab")
+    assert array.array_from_initializer(raw) == (raw, array.TypeCode.Byte)
+    assert array.array_from_initializer(b"ab") == (bytearray(b"ab"), array.TypeCode.Byte)
+    assert array.array_from_initializer([1, 2]) == ([1, 2], array.TypeCode.Any)
+    assert array.array_from_initializer() == ([], array.TypeCode.Any)

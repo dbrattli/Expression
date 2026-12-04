@@ -5,6 +5,9 @@ Declare each alternative with ``@final`` and ``@case``, give it a fixed literal
 The alias supplies optional Pydantic decoding without hiding its case types.
 """
 
+# The `typing` imports are the introspection vocabulary this module is built on.
+# esa-ignore-file: coherence
+
 from __future__ import annotations
 
 import sys
@@ -27,7 +30,7 @@ from typing import (
     overload,
 )
 
-from ._union_schema import UnionSchema
+from ._union_schema import TAG_FIELD, UnionSchema
 
 
 class _TaggedCase(Protocol):
@@ -36,6 +39,8 @@ class _TaggedCase(Protocol):
 
 
 _Case = TypeVar("_Case", bound=_TaggedCase)
+# Dataclass field metadata key marking a field declared with `tag()`.
+_TAG_METADATA_KEY = "expression.tag"
 # Keep an evaluated alias for runtime union introspection and Pydantic schemas.
 TaggedUnion: TypeAlias = Annotated[_Case, UnionSchema()]  # noqa: UP040
 
@@ -48,7 +53,7 @@ def tag(*, init: Literal[False] = False, repr: bool = False) -> Any:
     dataclass checking to exclude the tag from construction; runtime fields
     always use ``init=False``.
     """
-    return field(init=False, repr=repr, metadata={"expression.tag": True})
+    return field(init=False, repr=repr, metadata={_TAG_METADATA_KEY: True})
 
 
 @overload
@@ -92,19 +97,19 @@ def case[T](
 
 
 def _infer_tag_default(cls: type[object], namespace: dict[str, object]) -> None:
-    discriminator = vars(cls).get("tag")
-    if not isinstance(discriminator, Field) or not discriminator.metadata.get("expression.tag"):
+    discriminator = vars(cls).get(TAG_FIELD)
+    if not isinstance(discriminator, Field) or not discriminator.metadata.get(_TAG_METADATA_KEY):
         return
     discriminator = cast(Field[object], discriminator)
     if discriminator.default is not MISSING:
         return
-    if sys.version_info >= (3, 14):
+    if sys.version_info >= (3, 14):  # esa-ignore: magic
         from annotationlib import Format, get_annotations
 
         annotations = get_annotations(cls, format=Format.STRING)
     else:
         annotations = vars(cls).get("__annotations__", {})
-    annotation = annotations.get("tag")
+    annotation = annotations.get(TAG_FIELD)
     literal = _resolve_tag_annotation(cls, annotation, namespace)
     values = get_args(literal)
     if get_origin(literal) is not Literal or len(values) != 1 or type(values[0]) is not str:
@@ -134,7 +139,7 @@ def _validate_case(cls: type[object], namespace: dict[str, object]) -> None:
     declared = fields(cls)
     discriminator = _case_discriminator(cls, declared, namespace)
     for item in declared:
-        if item.name != "tag" and (not item.init or item.metadata.get("expression.tag")):
+        if item.name != TAG_FIELD and (not item.init or item.metadata.get(_TAG_METADATA_KEY)):
             raise TypeError(f"Payload field {item.name!r} must be a constructor field; only tag uses tag()")
     names = {item.name for item in declared}
     constructor_parameters = tuple(signature(cls.__init__).parameters)[1:]
@@ -146,8 +151,8 @@ def _validate_case(cls: type[object], namespace: dict[str, object]) -> None:
 def _case_discriminator(
     cls: type[object], declared: tuple[Field[object], ...], namespace: dict[str, object]
 ) -> Field[object]:
-    discriminator = next((item for item in declared if item.name == "tag"), None)
-    if discriminator is None or discriminator.init or not discriminator.metadata.get("expression.tag"):
+    discriminator = next((item for item in declared if item.name == TAG_FIELD), None)
+    if discriminator is None or discriminator.init or not discriminator.metadata.get(_TAG_METADATA_KEY):
         raise TypeError("A case must declare tag: Literal['name'] = tag()")
     literal = _resolve_tag_annotation(cls, discriminator.type, namespace)
     if get_origin(literal) is not Literal or get_args(literal) != (discriminator.default,):

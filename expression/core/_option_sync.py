@@ -1,5 +1,9 @@
 """Private synchronous functional helpers for Option."""
 
+# One private operation class per curried Option function, kept together as the
+# implementation of the public `option` module.
+# esa-ignore-file: coherence
+
 from __future__ import annotations
 
 import builtins

@@ -5,6 +5,12 @@ Match the case classes to access their payloads. Iteration and awaiting retain
 the computation-expression protocol, including short-circuiting on Nothing.
 """
 
+# `Option` is one combinator API over a single type; its methods mirror the
+# pipe-friendly module functions.
+# The imports re-export the private
+# synchronous helpers as that public surface.
+# esa-ignore-file: coherence
+
 from __future__ import annotations
 
 import builtins

@@ -4,6 +4,8 @@ from typing import Any, Concatenate, Literal, overload
 
 
 _Arity = Literal[0, 1, 2, 3, 4]
+type _Arity3 = Literal[3]
+type _Arity4 = Literal[4]
 
 
 def _curry(args: tuple[Any, ...], arity: int, fun: Callable[..., Any]) -> Callable[..., Any]:
@@ -42,7 +44,7 @@ def curry[C, A, B, **P](
 
 @overload
 def curry[D, A, B, C, **P](
-    num_args: Literal[3],
+    num_args: _Arity3,
 ) -> Callable[
     [Callable[Concatenate[A, B, C, P], D]],
     Callable[
@@ -60,7 +62,7 @@ def curry[D, A, B, C, **P](
 
 @overload
 def curry[E, A, B, C, D, **P](
-    num_args: Literal[4],
+    num_args: _Arity4,
 ) -> Callable[
     [Callable[Concatenate[A, B, C, D, P], E]],
     Callable[
@@ -128,7 +130,7 @@ def curry_flip[**P, C, A, B](
 
 @overload
 def curry_flip[**P, D, A, B, C](
-    num_args: Literal[3],
+    num_args: _Arity3,
 ) -> Callable[
     [Callable[Concatenate[A, B, C, P], D]],
     Callable[
@@ -146,7 +148,7 @@ def curry_flip[**P, D, A, B, C](
 
 @overload
 def curry_flip[**P, E, A, B, C, D](
-    num_args: Literal[4],
+    num_args: _Arity4,
 ) -> Callable[
     [Callable[Concatenate[A, B, C, D, P], E]],
     Callable[

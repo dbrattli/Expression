@@ -18,6 +18,9 @@ Example:
     ... )
 """
 
+# `range` mirrors the builtin `range(start, stop, step)` signature.
+# esa-ignore-file: primitive-obsession
+
 from __future__ import annotations
 
 import builtins

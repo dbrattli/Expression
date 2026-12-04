@@ -1,5 +1,9 @@
 """Private synchronous functional helpers for Result."""
 
+# One private operation class per curried Result function, kept together as the
+# implementation of the public `result` module.
+# esa-ignore-file: coherence
+
 from __future__ import annotations
 
 import builtins

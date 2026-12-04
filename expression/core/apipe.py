@@ -4,6 +4,10 @@ The pipe handles both synchronous and asynchronous functions; if a function
 returns a Coroutine, it is awaited before its result is passed to the next function.
 """
 
+# Each overload types one more piped function, so the parameter count is the arity
+# being typed and cannot be grouped into an object.
+# esa-ignore-file: parameters
+
 import inspect
 from collections.abc import Callable, Coroutine
 from typing import Any, overload

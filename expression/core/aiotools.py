@@ -17,6 +17,8 @@ from typing import Any
 from expression.system import CancellationToken, ObjectDisposedException, OperationCanceledError
 
 
+_MILLISECONDS_PER_SECOND = 1000.0
+
 type Continuation[TSource] = Callable[[TSource], None]
 type Callbacks[TSource] = Callable[
     [
@@ -134,7 +136,7 @@ async def sleep(msecs: int) -> None:
     operation will not block operating system threads for the duration
     of the wait.
     """
-    await asyncio.sleep(msecs / 1000.0)
+    await asyncio.sleep(msecs / _MILLISECONDS_PER_SECOND)
 
 
 async def empty() -> None:

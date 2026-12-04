@@ -1,3 +1,7 @@
+# Each overload types one more piped function, so the parameter count is the arity
+# being typed and cannot be grouped into an object.
+# esa-ignore-file: parameters
+
 from collections.abc import Callable
 from functools import reduce
 from typing import Any, Unpack, overload

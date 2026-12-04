@@ -4,6 +4,9 @@ Case constructors fix their tags. The wire representation additionally requires
 that tag and rejects extra fields, including with nested and generic payloads.
 """
 
+# The remaining string keys are Pydantic core-schema and JSON Schema vocabulary.
+# esa-ignore-file: magic
+
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping
@@ -17,6 +20,10 @@ if TYPE_CHECKING:
     from pydantic import GetCoreSchemaHandler, GetJsonSchemaHandler
     from pydantic.json_schema import JsonSchemaValue
     from pydantic_core import CoreSchema
+
+
+# Name of the discriminator field every case declares.
+TAG_FIELD = "tag"
 
 
 class UnionSchema:
@@ -52,7 +59,7 @@ class UnionSchema:
                 schema["ref"] = f"{origin.__module__}.{origin.__qualname__}TaggedCanonical:{id(canonical)}"
             schema["metadata"] = {"pydantic_js_functions": [partial(_case_json_schema, allowed=allowed)]}
             choices[tag] = schema
-        return core_schema.tagged_union_schema(choices, discriminator="tag")
+        return core_schema.tagged_union_schema(choices, discriminator=TAG_FIELD)
 
 
 def _case_fields(origin: type[object]) -> tuple[str, frozenset[str]]:
@@ -60,7 +67,7 @@ def _case_fields(origin: type[object]) -> tuple[str, frozenset[str]]:
     if not isinstance(tag, str) or not is_dataclass(origin):
         raise TypeError("TaggedUnion members must be classes decorated with @case")
     case_fields = fields(origin)
-    tag_field = next((item for item in case_fields if item.name == "tag"), None)
+    tag_field = next((item for item in case_fields if item.name == TAG_FIELD), None)
     if tag_field is None or tag_field.init or tag_field.default != tag or tag_field.default_factory is not MISSING:
         raise TypeError(f"Invalid fixed tag field on {origin.__name__}")
     return tag, frozenset(item.name for item in case_fields)
@@ -149,7 +156,7 @@ def _case_json_schema(
             schema = {"allOf": [schema], "properties": properties}
             break
     schema = schema.copy()
-    schema["required"] = list(dict.fromkeys([*schema.get("required", []), "tag"]))
+    schema["required"] = list(dict.fromkeys([*schema.get("required", []), TAG_FIELD]))
     schema["additionalProperties"] = False
     return schema
 
@@ -159,13 +166,13 @@ def _check_case(tag: str, allowed: frozenset[str]) -> Callable[[object], object]
         if not isinstance(value, Mapping):
             return value
         data = cast(Mapping[object, object], value)
-        if data.get("tag") != tag:
+        if data.get(TAG_FIELD) != tag:
             raise ValueError(f"Expected tag {tag!r}")
         if any(key not in allowed for key in data):
             raise ValueError(f"Unexpected fields for {tag!r}")
         # The dataclass constructor does not accept its fixed tag. Strip it
         # after checking so Pydantic's extra='forbid' also works correctly.
-        return {key: item for key, item in data.items() if key != "tag"}
+        return {key: item for key, item in data.items() if key != TAG_FIELD}
 
     return check
 
@@ -179,9 +186,9 @@ def _canonical_value(
     canonical = matching[0]
     if any(value is not canonical for value in matching):
         raise TypeError("A case cannot have conflicting canonical values")
-    if allowed != frozenset({"tag"}):
+    if allowed != frozenset({TAG_FIELD}):
         raise TypeError("Only unit cases can have a canonical value")
-    if getattr(canonical, "tag", None) != tag:
+    if getattr(canonical, TAG_FIELD, None) != tag:
         raise TypeError("A canonical case must have its declared tag")
     return canonical
 
