@@ -7,6 +7,9 @@ type of input.
 
 """
 
+# The scalar marker types exist only to select a `TypedArray` storage type.
+# esa-ignore-file: coherence
+
 from __future__ import annotations
 
 import array

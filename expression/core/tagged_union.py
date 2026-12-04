@@ -5,6 +5,9 @@ Declare each alternative with ``@final`` and ``@case``, give it a fixed literal
 The alias supplies optional Pydantic decoding without hiding its case types.
 """
 
+# The `typing` imports are the introspection vocabulary this module is built on.
+# esa-ignore-file: coherence
+
 from __future__ import annotations
 
 import sys
@@ -98,7 +101,7 @@ def _infer_tag_default(cls: type[object], namespace: dict[str, object]) -> None:
     discriminator = cast(Field[object], discriminator)
     if discriminator.default is not MISSING:
         return
-    if sys.version_info >= (3, 14):
+    if sys.version_info >= (3, 14):  # esa-ignore: magic
         from annotationlib import Format, get_annotations
 
         annotations = get_annotations(cls, format=Format.STRING)

@@ -22,6 +22,10 @@ Example (fluent style):
     >>> ys = xs.map(lambda x: x + 1).filter(lambda x: x < 3)
 """
 
+# `range` mirrors the builtin `range(start, stop, step)` signature, and the module is the
+# single public surface for sequences: the `Seq` class plus its pipe-friendly functions.
+# esa-ignore-file: coherence, primitive-obsession
+
 from __future__ import annotations
 
 import builtins

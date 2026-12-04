@@ -14,6 +14,11 @@
 # - Copyright (c) Microsoft Corporation. All Rights Reserved.
 # - MIT License
 # - https://github.com/fsharp/fsharp/blob/master/src/fsharp/FSharp.Core/map.fs
+
+# `Map` is one combinator API over a single type; its methods mirror the
+# pipe-friendly module functions.
+# esa-ignore-file: coherence
+
 from __future__ import annotations
 
 from collections.abc import Callable, ItemsView, Iterable, Iterator, Mapping

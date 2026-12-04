@@ -46,7 +46,7 @@ class MailboxProcessor[Msg]:
         self._task: asyncio.Task[None] | None = None
 
     def _check_loop(self) -> None:
-        if asyncio.get_running_loop() is not self.loop:
+        if asyncio.get_running_loop() is not self.loop:  # esa-ignore: parse-dont-validate
             raise RuntimeError("Mailbox operations must run on the owning event loop")
 
     def _wake(self) -> None:

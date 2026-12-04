@@ -4,6 +4,9 @@ Case constructors fix their tags. The wire representation additionally requires
 that tag and rejects extra fields, including with nested and generic payloads.
 """
 
+# The remaining string keys are Pydantic core-schema and JSON Schema vocabulary.
+# esa-ignore-file: magic
+
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping

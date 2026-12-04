@@ -490,7 +490,7 @@ def between[A](popen: Parser[Any], pclose: Parser[Any], p: Parser[A]) -> Parser[
 
 
 @curry(1)
-def _starts_with(string: str, prefix: str) -> bool:
+def _starts_with(string: str, prefix: str) -> bool:  # esa-ignore: primitive-obsession
     return string.startswith(prefix)
 
 

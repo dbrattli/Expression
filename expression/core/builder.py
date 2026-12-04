@@ -1,3 +1,6 @@
+# `BuilderState` is unrelated legacy state retained for import compatibility.
+# esa-ignore-file: coherence
+
 import inspect
 from abc import ABC
 from collections.abc import Callable, Generator
