@@ -16,6 +16,10 @@ as the source for the generated `README.md`; never edit `README.md` alone.
 - `uv run pytest tests/test_option.py -k map` runs a focused test selection.
 - `just lint` runs pre-commit across all files, reproducing CI lint, formatting,
   type-checking, and README checks; `just check` runs lint and tests together.
+- `just analyze` scans `expression/` with Energy State Analyzer (needs Node). CI posts
+  its diff as a pull-request comment and fails on a medium or high finding, or when a
+  changed file scores worse than on `main`. Fix a valid finding; add a reasoned
+  `esa-ignore` only for a reviewed exception.
 - `just build` creates source and wheel distributions.
 - `uv run ./make_readme.sh` regenerates `README.md` after changing `README.py`.
 
