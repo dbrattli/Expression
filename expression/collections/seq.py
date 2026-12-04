@@ -51,6 +51,9 @@ from expression.core import (
 if TYPE_CHECKING:
     from .block import Block
 
+# Number of items shown by `repr` before the sequence is elided.
+_REPR_ITEM_LIMIT = 100
+
 
 class Seq[TSource](Iterable[TSource], PipeMixin):
     """Sequence type.
@@ -402,7 +405,7 @@ class Seq[TSource](Iterable[TSource], PipeMixin):
             if count == 0:
                 result += str(x)
 
-            elif count == 100:
+            elif count == _REPR_ITEM_LIMIT:
                 result += "; ..."
                 break
 

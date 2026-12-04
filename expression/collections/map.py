@@ -36,6 +36,9 @@ from .maptree import MapTree
 _Key = TypeVar("_Key", bound=SupportsLessThanAndHash)
 _Value = TypeVar("_Value")
 
+# Additive constant of the hash combiner ported from FSharp.Core's Map.
+_HASH_COMBINE_OFFSET = 631
+
 
 # Keep implicit generics here: early Python 3.12 dataclasses lose the weakref
 # slot when PEP 695 adds typing.Generic as a direct base.
@@ -203,8 +206,8 @@ class Map(Mapping[_Key, _Value], PipeMixin):
         return of_seq(sequence)
 
     def __hash__(self) -> int:
-        def combine_hash(x: int, y: int) -> int:
-            return (x << 1) + y + 631
+        def combine_hash(x: int, y: int) -> int:  # esa-ignore: primitive-obsession
+            return (x << 1) + y + _HASH_COMBINE_OFFSET
 
         res = 0
         for x, y in maptree.mk_iterator(self._tree):

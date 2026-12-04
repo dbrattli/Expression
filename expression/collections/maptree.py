@@ -97,52 +97,56 @@ def mk[Key: SupportsLessThanAndHash, Value](
         return Some(MapTreeNode(key, value, left, right, m + 1))  # new map is higher by 1 than the highest
 
 
+def _rebalance_right_heavy[Key: SupportsLessThanAndHash, Value](
+    t1: MapTree[Key, Value], k: Key, v: Value, t2: MapTree[Key, Value]
+) -> MapTree[Key, Value]:
+    if not isinstance(t2.value, MapTreeNode):
+        failwith("internal error: Map.rebalance")
+    t2_ = t2.value
+    # One of the nodes must have height > height t1 + 1
+    if height(t2_.left) <= height(t1) + 1:  # Rotate left
+        return mk(mk(t1, k, v, t2_.left), t2_.key, t2_.value, t2_.right)
+    if not isinstance(t2_.left.value, MapTreeNode):
+        failwith("internal error: Map.rebalance")
+    t2l = t2_.left.value  # balance left: combination
+    return mk(
+        mk(t1, k, v, t2l.left),
+        t2l.key,
+        t2l.value,
+        mk(t2l.right, t2_.key, t2_.value, t2_.right),
+    )
+
+
+def _rebalance_left_heavy[Key: SupportsLessThanAndHash, Value](
+    t1: MapTree[Key, Value], k: Key, v: Value, t2: MapTree[Key, Value]
+) -> MapTree[Key, Value]:
+    if not isinstance(t1.value, MapTreeNode):
+        failwith("internal error: Map.rebalance")
+    t1_ = t1.value
+    # One of the nodes must have height > height t2 + 1
+    if height(t1_.right) <= height(t2) + 1:  # Rotate right
+        return mk(t1_.left, t1_.key, t1_.value, mk(t1_.right, k, v, t2))
+    if not isinstance(t1_.right.value, MapTreeNode):
+        failwith("internal error: Map.rebalance")
+    t1r = t1_.right.value  # balance right: combination
+    return mk(
+        mk(t1_.left, t1_.key, t1_.value, t1r.left),
+        t1r.key,
+        t1r.value,
+        mk(t1r.right, k, v, t2),
+    )
+
+
 def rebalance[Key: SupportsLessThanAndHash, Value](
     t1: MapTree[Key, Value], k: Key, v: Value, t2: MapTree[Key, Value]
 ) -> MapTree[Key, Value]:
     t1h = height(t1)
     t2h = height(t2)
     if t2h > t1h + TOLERANCE:  # right is heavier than left
-        if isinstance(t2.value, MapTreeNode):
-            t2_ = t2.value
-            # One of the nodes must have height > height t1 + 1
-            if height(t2_.left) > t1h + 1:  # balance left: combination
-                if isinstance(t2_.left.value, MapTreeNode):
-                    t2l = t2_.left.value
-                    return mk(
-                        mk(t1, k, v, t2l.left),
-                        t2l.key,
-                        t2l.value,
-                        mk(t2l.right, t2_.key, t2_.value, t2_.right),
-                    )
-                else:
-                    failwith("internal error: Map.rebalance")
-            else:  # Rotate left
-                return mk(mk(t1, k, v, t2_.left), t2_.key, t2_.value, t2_.right)
-        else:
-            failwith("internal error: Map.rebalance")
-    else:
-        if t1h > t2h + TOLERANCE:  # left is heavier than right
-            if isinstance(t1.value, MapTreeNode):
-                t1_ = t1.value
-                # One of the nodes must have height > height t2 + 1
-                if height(t1_.right) > t2h + 1:  # balance right: combination
-                    if isinstance(t1_.right.value, MapTreeNode):
-                        t1r = t1_.right.value
-                        return mk(
-                            mk(t1_.left, t1_.key, t1_.value, t1r.left),
-                            t1r.key,
-                            t1r.value,
-                            mk(t1r.right, k, v, t2),
-                        )
-                    else:
-                        failwith("internal error: Map.rebalance")
-                else:
-                    return mk(t1_.left, t1_.key, t1_.value, mk(t1_.right, k, v, t2))
-            else:
-                failwith("internal error: Map.rebalance")
-        else:
-            return mk(t1, k, v, t2)
+        return _rebalance_right_heavy(t1, k, v, t2)
+    if t1h > t2h + TOLERANCE:  # left is heavier than right
+        return _rebalance_left_heavy(t1, k, v, t2)
+    return mk(t1, k, v, t2)
 
 
 def add[Key: SupportsLessThanAndHash, Value](k: Key, v: Value, m: MapTree[Key, Value]) -> MapTree[Key, Value]:
@@ -270,19 +274,25 @@ def splice_out_successor[Key: SupportsLessThanAndHash, Value](
             failwith("internal error: Map.splice_out_successor")
 
 
+def _join[Key: SupportsLessThanAndHash, Value](
+    left: MapTree[Key, Value], right: MapTree[Key, Value]
+) -> MapTree[Key, Value]:
+    """Join the two subtrees of a removed node."""
+    if is_empty(left):
+        return right
+    if is_empty(right):
+        return left
+    sk, sv, r_ = splice_out_successor(right)
+    return mk(left, sk, sv, r_)
+
+
 def remove[Key: SupportsLessThanAndHash, Value](k: Key, m: MapTree[Key, Value]) -> Option[MapTreeLeaf[Key, Value]]:
     match m:
         case Some(MapTreeNode(key=key, value=value, left=left, right=right)):
             if k < key:
                 return rebalance(remove(k, left), key, value, right)
             elif k == key:
-                if is_empty(left):
-                    return right
-                elif is_empty(right):
-                    return left
-                else:
-                    sk, sv, r_ = splice_out_successor(right)
-                    return mk(left, sk, sv, r_)
+                return _join(left, right)
             else:
                 return rebalance(left, key, value, remove(k, right))
         case Some(MapTreeLeaf(key=key, value=value)):
@@ -294,6 +304,28 @@ def remove[Key: SupportsLessThanAndHash, Value](k: Key, m: MapTree[Key, Value]) 
             return empty
 
 
+def _change_leaf[Key: SupportsLessThanAndHash, Value](
+    k: Key, u: Callable[[Option[Value]], Option[Value]], m: MapTree[Key, Value], leaf: MapTreeLeaf[Key, Value]
+) -> MapTree[Key, Value]:
+    if k < leaf.key:
+        match u(NOTHING):
+            case Some(v):
+                return Some(MapTreeNode(k, v, empty, m, 2))
+            case _:
+                return m
+    if k == leaf.key:
+        match u(Some(leaf.value)):
+            case Some(v):
+                return Some(MapTreeLeaf(k, v))
+            case _:
+                return empty
+    match u(NOTHING):
+        case Some(v):
+            return Some(MapTreeNode(k, v, m, empty, 2))
+        case _:
+            return m
+
+
 def change[Key: SupportsLessThanAndHash, Value](
     k: Key, u: Callable[[Option[Value]], Option[Value]], m: MapTree[Key, Value]
 ) -> MapTree[Key, Value]:
@@ -301,41 +333,21 @@ def change[Key: SupportsLessThanAndHash, Value](
         case Some(MapTreeNode(key=key, value=value, left=left, right=right, height=height)):
             if k < key:
                 return rebalance(change(k, u, left), key, value, right)
-            elif k == key:
-                for v in u(Some(value)).to_list():
-                    return Some(MapTreeNode(k, v, left, right, height))
-                else:
-                    if is_empty(left):
-                        return right
-                    elif is_empty(right):
-                        return left
-                    else:
-                        sk, sv, r_ = splice_out_successor(right)
-                        return mk(left, sk, sv, r_)
-            else:
-                return rebalance(left, key, value, change(k, u, right))
-        case Some(MapTreeLeaf(key=key, value=value)):
-            if k < key:
-                for v in u(NOTHING).to_list():
-                    return Some(MapTreeNode(k, v, empty, m, 2))
-                else:
-                    return m
-            elif k == key:
-                for v in u(Some(value)).to_list():
-                    return Some(MapTreeLeaf(k, v))
-                else:
-                    return empty
-            else:
-                for v in u(NOTHING).to_list():
-                    return Some(MapTreeNode(k, v, m, empty, 2))
-                else:
-                    return m
-
+            if k == key:
+                match u(Some(value)):
+                    case Some(v):
+                        return Some(MapTreeNode(k, v, left, right, height))
+                    case _:
+                        return _join(left, right)
+            return rebalance(left, key, value, change(k, u, right))
+        case Some(MapTreeLeaf() as leaf):
+            return _change_leaf(k, u, m, leaf)
         case _:
-            for v in u(NOTHING).to_list():
-                return Some(MapTreeLeaf(k, v))
-            else:
-                return m
+            match u(NOTHING):
+                case Some(v):
+                    return Some(MapTreeLeaf(k, v))
+                case _:
+                    return m
 
 
 def mem[Key: SupportsLessThanAndHash, Value](k: Key, m: MapTree[Key, Value]) -> bool:

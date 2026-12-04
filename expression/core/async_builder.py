@@ -76,9 +76,6 @@ class AsyncBuilder[T, M](ABC):  # Corrected Generic definition
             # Effect errors (Nothing, Error, etc) short circuits
             state.is_done = True
             return await self.return_from(cast("M", error.args[0]))
-        except StopAsyncIteration:
-            state.is_done = True
-            raise
         except Exception:
             state.is_done = True
             raise

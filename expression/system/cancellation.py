@@ -52,7 +52,7 @@ class CancellationToken:
 
     @staticmethod
     def none():
-        return CancellationToken(True, None)
+        return CancellationToken(cancelled=True, source=None)
 
 
 class CancellationTokenSource(Disposable):
@@ -64,7 +64,7 @@ class CancellationTokenSource(Disposable):
 
     @property
     def token(self) -> CancellationToken:
-        return CancellationToken(False, self)
+        return CancellationToken(cancelled=False, source=self)
 
     @property
     def is_cancellation_requested(self) -> bool:
