@@ -12,7 +12,7 @@ def main() -> int:
     root = Path(__file__).resolve().parent.parent
     pyrefly = shutil.which("pyrefly")
     if pyrefly is None:
-        raise SystemExit("Pyrefly is required; run `just install` or use the pre-commit hook.")
+        raise SystemExit("Pyrefly is required; run `just install`.")
     positive = subprocess.run([pyrefly, "check", "--config", str(root / "pyrefly.toml")], cwd=root, check=False)
     if positive.returncode:
         return positive.returncode
