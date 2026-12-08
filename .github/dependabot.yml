@@ -2,10 +2,28 @@ version: 2
 # The tool-only .config/dotnet-tools.json is updated by update-dotnet-tools.yml.
 # Dependabot's NuGet updater requires a .NET project file.
 updates:
+  # uv updates pyproject.toml and uv.lock together; the pip ecosystem leaves the lock stale.
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Europe/Oslo
+    ignore:
+      # Jupyter Book 2+ replaces Sphinx and requires a documentation migration.
+      - dependency-name: jupyter-book
+        versions: [">=2.0"]
+    groups:
+      python-dependencies:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "chore(deps)"
+
+  # docs/ is pinned by requirements.txt and has no uv.lock.
   - package-ecosystem: pip
-    directories:
-      - /
-      - /docs
+    directory: /docs
     schedule:
       interval: weekly
       day: monday
