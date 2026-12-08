@@ -27,7 +27,7 @@ import builtins
 import functools
 import itertools
 from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import FrozenInstanceError
 from typing import TYPE_CHECKING, Any, Literal, TypeVar, Unpack, get_args, overload
 
 
@@ -52,9 +52,12 @@ from . import seq
 _TSource = TypeVar("_TSource")
 
 
-# Keep implicit generics here: early Python 3.12 dataclasses lose the weakref
-# slot when PEP 695 adds typing.Generic as a direct base.
-@dataclass(frozen=True, slots=True, weakref_slot=True, init=False, eq=False, repr=False)
+# Keep implicit generics here: PEP 695 would add typing.Generic as a direct base.
+#
+# Block is deliberately not a dataclass. Since Pydantic 2.14, a parametrized
+# generic such as `Block[int]` whose origin is a dataclass is validated as a
+# dataclass before `__get_pydantic_core_schema__` is consulted, so lists would
+# be rejected. The frozen and slotted behavior is written out instead.
 class Block(Collection[_TSource], PipeMixin):
     """Immutable list type.
 
@@ -73,6 +76,7 @@ class Block(Collection[_TSource], PipeMixin):
         >>> ys = empty.cons(1).cons(2).cons(3).cons(4).cons(5)
     """
 
+    __slots__ = ("__weakref__", "_value")
     __match_args__ = ("_value",)
 
     _value: tuple[_TSource, ...]
@@ -81,6 +85,16 @@ class Block(Collection[_TSource], PipeMixin):
         # Use composition instead of inheritance since generic tuples
         # are not suppored by mypy.
         object.__setattr__(self, "_value", tuple(value))
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        raise FrozenInstanceError(f"cannot assign to field {name!r}")
+
+    def __delattr__(self, name: str) -> None:
+        raise FrozenInstanceError(f"cannot delete field {name!r}")
+
+    def __reduce__(self) -> tuple[Callable[[Iterable[_TSource]], Block[_TSource]], tuple[tuple[_TSource, ...]]]:
+        # Copies and pickles rebuild through __init__, as setting state would hit the frozen __setattr__.
+        return Block, (self._value,)
 
     def append(self, other: Block[_TSource]) -> Block[_TSource]:
         """Append other block to end of the block."""
