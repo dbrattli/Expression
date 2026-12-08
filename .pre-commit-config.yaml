@@ -18,9 +18,9 @@ repos:
   - hooks:
       - id: pyrefly
         name: pyrefly
-        entry: python scripts/check_typing.py
-        language: python
+        # Run in the project environment so pyrefly follows the version in uv.lock.
+        entry: uv run python scripts/check_typing.py
+        language: system
         pass_filenames: false
         types: [python]
-        additional_dependencies: ["pyrefly==1.5.1"]
     repo: local
