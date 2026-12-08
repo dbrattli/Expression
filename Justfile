@@ -15,7 +15,7 @@ lint:
 
 # Scan the library with Energy State Analyzer; keep the version in step with CI.
 analyze:
-    npx --yes energy-state-analyzer@1.1.0 expression --report human
+    npx --yes energy-state-analyzer@2.0.0 expression --report human
 
 # Run the same validation expected before opening a pull request.
 check: lint test

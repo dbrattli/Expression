@@ -37,29 +37,41 @@ class UnionSchema:
 
         choices: dict[str, CoreSchema] = {}
         for member, canonical_values in _members(source_type, self.canonical_values):
-            origin = _case_origin(member)
-            tag, allowed = _case_fields(origin)
-            if tag in choices:
-                raise TypeError(f"Duplicate tagged union tag {tag!r}")
-            schema = handler.generate_schema(member)
-            _check_field_aliases(schema, handler)
-            original_ref = schema.get("ref") or schema.get("schema_ref")
-            schema = core_schema.no_info_before_validator_function(_check_case(tag, allowed), schema)
-            canonical = _canonical_value(origin, tag, allowed, canonical_values)
-            if canonical is not None:
-                schema = core_schema.no_info_after_validator_function(_canonicalize(canonical), schema)
-            if isinstance(original_ref, str):
-                name, separator, parameters = original_ref.partition(":")
-                schema["ref"] = f"{name}Tagged{separator}{parameters}"
-            else:
-                # Annotated case metadata can wrap the dataclass schema. Keep
-                # such a choice distinct from an unannotated use of the case.
-                schema["ref"] = f"{origin.__module__}.{origin.__qualname__}Tagged:{id(member)}"
-            if canonical is not None:
-                schema["ref"] = f"{origin.__module__}.{origin.__qualname__}TaggedCanonical:{id(canonical)}"
-            schema["metadata"] = {"pydantic_js_functions": [partial(_case_json_schema, allowed=allowed)]}
+            tag, schema = _case_choice(member, canonical_values, handler, choices)
             choices[tag] = schema
         return core_schema.tagged_union_schema(choices, discriminator=TAG_FIELD)
+
+
+def _case_choice(
+    member: Any,
+    canonical_values: tuple[object, ...],
+    handler: GetCoreSchemaHandler,
+    choices: Mapping[str, CoreSchema],
+) -> tuple[str, CoreSchema]:
+    from pydantic_core import core_schema
+
+    origin = _case_origin(member)
+    tag, allowed = _case_fields(origin)
+    if tag in choices:
+        raise TypeError(f"Duplicate tagged union tag {tag!r}")
+    schema = handler.generate_schema(member)
+    _check_field_aliases(schema, handler)
+    original_ref = schema.get("ref") or schema.get("schema_ref")
+    schema = core_schema.no_info_before_validator_function(_check_case(tag, allowed), schema)
+    canonical = _canonical_value(origin, tag, allowed, canonical_values)
+    if canonical is not None:
+        schema = core_schema.no_info_after_validator_function(_canonicalize(canonical), schema)
+    if isinstance(original_ref, str):
+        name, separator, parameters = original_ref.partition(":")
+        schema["ref"] = f"{name}Tagged{separator}{parameters}"
+    else:
+        # Annotated case metadata can wrap the dataclass schema. Keep
+        # such a choice distinct from an unannotated use of the case.
+        schema["ref"] = f"{origin.__module__}.{origin.__qualname__}Tagged:{id(member)}"
+    if canonical is not None:
+        schema["ref"] = f"{origin.__module__}.{origin.__qualname__}TaggedCanonical:{id(canonical)}"
+    schema["metadata"] = {"pydantic_js_functions": [partial(_case_json_schema, allowed=allowed)]}
+    return tag, schema
 
 
 def _case_fields(origin: type[object]) -> tuple[str, frozenset[str]]:

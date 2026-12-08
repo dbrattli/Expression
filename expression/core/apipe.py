@@ -141,10 +141,12 @@ async def apipe(value: Any, *functions: SyncOrAsyncCallable[Any, Any]) -> Any:
     """
     if inspect.iscoroutine(value):
         value = await value
+
     for function in functions:
         value = function(value)
         if inspect.iscoroutine(value):
             value = await value
+
     return value
 
 
