@@ -269,3 +269,90 @@ def filter[TSource](option: Option[TSource], predicate: Callable[[TSource], bool
 def default_arg[TSource, T1](value: Option[TSource], default_value: T1) -> TSource | T1:
     """Return the payload or an uncurried fallback value."""
     return value.default_value(default_value)
+
+
+# Rust-named aliases of the canonical F#-named functions above.
+and_then = bind
+unwrap_or = default_value
+unwrap_or_else = default_with
+or_ = or_else
+ok_or = to_result
+ok_or_else = to_result_with
+
+
+# Operations without an F# counterpart use their Rust names.
+@curry_flip(1)
+def inspect[TSource](option: Option[TSource], action: Callable[[TSource], object]) -> Option[TSource]:
+    """Call the action with a present value and return the option unchanged."""
+    return option.inspect(action)
+
+
+@curry_flip(1)
+def is_some_and[TSource](option: Option[TSource], predicate: Callable[[TSource], bool]) -> bool:
+    """Return whether the option is present and its value satisfies the predicate."""
+    return option.is_some_and(predicate)
+
+
+@curry_flip(1)
+def is_none_or[TSource](option: Option[TSource], predicate: Callable[[TSource], bool]) -> bool:
+    """Return whether the option is empty or its value satisfies the predicate."""
+    return option.is_none_or(predicate)
+
+
+@curry_flip(1)
+def map_or[TSource, TDefault, TResult](
+    option: Option[TSource], default: TDefault, mapper: Callable[[TSource], TResult]
+) -> TDefault | TResult:
+    """Transform a present value, or return the default."""
+    return option.map_or(default, mapper)
+
+
+@curry_flip(1)
+def map_or_else[TSource, TDefault, TResult](
+    option: Option[TSource], default: Callable[[], TDefault], mapper: Callable[[TSource], TResult]
+) -> TDefault | TResult:
+    """Transform a present value, or evaluate the default factory."""
+    return option.map_or_else(default, mapper)
+
+
+@curry_flip(1)
+def zip[TSource, T2](option: Option[TSource], other: Option[T2]) -> Option[tuple[TSource, T2]]:
+    """Pair two present values, or return Nothing."""
+    return option.zip(other)
+
+
+def flatten[TSource](option: Option[Option[TSource]]) -> Option[TSource]:
+    """Remove one level of option nesting."""
+    match option:
+        case Some(some=inner):
+            return inner
+        case _:
+            return NOTHING
+
+
+@curry_flip(1)
+def and_[TSource, TOption: Some[object] | Nothing](option: Option[TSource], other: TOption) -> TOption | Nothing:
+    """Return the other option when this one is present."""
+    return option.and_(other)
+
+
+@curry_flip(1)
+def xor[TSource](option: Option[TSource], other: Option[TSource]) -> Option[TSource]:
+    """Return whichever option is present when exactly one is."""
+    return option.xor(other)
+
+
+def unwrap[TSource](option: Option[TSource]) -> TSource:
+    """Return the payload, or raise ValueError when the option is empty."""
+    return option.unwrap()
+
+
+@curry_flip(1)
+def expect[TSource](option: Option[TSource], message: str) -> TSource:
+    """Return the payload, or raise ValueError with the message when the option is empty."""
+    return option.expect(message)
+
+
+def transpose[TOk, TError](option: Option[Result[TOk, TError]]) -> Result[Option[TOk], TError]:
+    """Turn an option holding a result into a result holding an option."""
+    return option.transpose()
