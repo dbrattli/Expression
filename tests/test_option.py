@@ -894,3 +894,136 @@ def test_or_else_is_a_pipe_stage():
 
     widened: Option[int | str] = pipe(Some(1), option.or_else(fallback))
     assert widened == Some(1)
+
+
+# --- Rust-style names -------------------------------------------------------
+# Methods: Rust name is canonical, F# name is an alias.
+# Free functions: F# name is canonical, Rust name is an alias.
+
+METHOD_ALIASES = [
+    ("unwrap_or", "default_value"),
+    ("unwrap_or_else", "default_with"),
+    ("and_then", "bind"),
+    ("ok_or", "to_result"),
+    ("ok_or_else", "to_result_with"),
+    ("or_", "or_else"),
+]
+
+FUNCTION_ALIASES = [
+    ("and_then", "bind"),
+    ("unwrap_or", "default_value"),
+    ("unwrap_or_else", "default_with"),
+    ("ok_or", "to_result"),
+    ("ok_or_else", "to_result_with"),
+    ("or_", "or_else"),
+]
+
+
+@pytest.mark.parametrize("rust, fsharp", METHOD_ALIASES)
+@pytest.mark.parametrize("case", [Some, Nothing])
+def test_option_method_alias_is_same_function(rust: str, fsharp: str, case: type):
+    assert getattr(case, rust) is getattr(case, fsharp)
+
+
+@pytest.mark.parametrize("rust, fsharp", FUNCTION_ALIASES)
+def test_option_free_function_alias_is_same_function(rust: str, fsharp: str):
+    assert getattr(option, rust) is getattr(option, fsharp)
+
+
+def test_option_unwrap_and_expect():
+    assert Some(1).unwrap() == 1
+    assert Some(1).expect("boom") == 1
+    assert pipe(Some(1), option.unwrap) == 1
+    with pytest.raises(ValueError, match="boom"):
+        NOTHING.expect("boom")
+    with pytest.raises(ValueError):
+        NOTHING.unwrap()
+    with pytest.raises(ValueError, match="boom"):
+        pipe(NOTHING, option.expect("boom"))
+
+
+@given(st.integers(), st.integers())
+def test_option_map_or(x: int, default: int):
+    assert Some(x).map_or(default, lambda v: v + 1) == x + 1
+    assert NOTHING.map_or(default, lambda v: v + 1) == default
+    assert pipe(Some(x), option.map_or(default, lambda v: v + 1)) == x + 1
+    assert pipe(NOTHING, option.map_or(default, lambda v: v + 1)) == default
+
+
+def test_option_map_or_else_is_lazy():
+    def fail() -> int:
+        raise AssertionError("default must not be evaluated")
+
+    assert Some(1).map_or_else(fail, lambda v: v + 1) == 2
+    assert NOTHING.map_or_else(lambda: 7, lambda v: v) == 7
+    assert pipe(Some(1), option.map_or_else(fail, str)) == "1"
+
+
+def test_option_inspect_runs_only_for_some():
+    seen: list[int] = []
+    assert Some(1).inspect(seen.append) == Some(1)
+    assert NOTHING.inspect(seen.append) is NOTHING
+    assert pipe(Some(2), option.inspect(seen.append)) == Some(2)
+    assert pipe(NOTHING, option.inspect(seen.append)) is NOTHING
+    assert seen == [1, 2]
+
+
+@given(st.integers())
+def test_option_is_some_and_is_none_or(x: int):
+    positive = lambda v: v > 0  # noqa: E731
+    assert Some(x).is_some_and(positive) == (x > 0)
+    assert Some(x).is_none_or(positive) == (x > 0)
+    assert NOTHING.is_some_and(positive) is False
+    assert NOTHING.is_none_or(positive) is True
+    assert pipe(Some(x), option.is_some_and(positive)) == (x > 0)
+    assert pipe(NOTHING, option.is_none_or(positive)) is True
+
+
+def test_option_zip():
+    assert Some(1).zip(Some("a")) == Some((1, "a"))
+    assert Some(1).zip(NOTHING) is NOTHING
+    assert NOTHING.zip(Some(1)) is NOTHING
+    assert pipe(Some(1), option.zip(Some("a"))) == Some((1, "a"))
+
+
+def test_option_flatten():
+    assert Some(Some(1)).flatten() == Some(1)
+    assert Some(NOTHING).flatten() is NOTHING
+    assert NOTHING.flatten() is NOTHING
+    assert option.flatten(Some(Some(1))) == Some(1)
+    assert option.flatten(NOTHING) is NOTHING
+
+
+@pytest.mark.parametrize(
+    "left, right, expected_and, expected_or, expected_xor",
+    [
+        (Some(1), Some(2), Some(2), Some(1), NOTHING),
+        (Some(1), NOTHING, NOTHING, Some(1), Some(1)),
+        (NOTHING, Some(2), NOTHING, Some(2), Some(2)),
+        (NOTHING, NOTHING, NOTHING, NOTHING, NOTHING),
+    ],
+)
+def test_option_and_or_xor(left: Any, right: Any, expected_and: Any, expected_or: Any, expected_xor: Any):
+    assert left.and_(right) == expected_and
+    assert left.or_(right) == expected_or
+    assert left.xor(right) == expected_xor
+    assert pipe(left, option.and_(right)) == expected_and
+    assert pipe(left, option.or_(right)) == expected_or
+    assert pipe(left, option.xor(right)) == expected_xor
+
+
+def test_option_transpose():
+    assert Some(Ok(1)).transpose() == Ok(Some(1))
+    assert Some(Error("e")).transpose() == Error("e")
+    assert NOTHING.transpose() == Ok(NOTHING)
+    assert option.transpose(Some(Ok(1))) == Ok(Some(1))
+
+
+def test_option_rust_names_pipeline():
+    doubled = pipe(
+        Some(3),
+        option.and_then(lambda x: Some(x * 2) if x > 0 else NOTHING),
+        option.inspect(lambda x: None),
+    )
+    assert option.ok_or(doubled, "missing") == Ok(6)
+    assert option.ok_or(NOTHING, "missing") == Error("missing")

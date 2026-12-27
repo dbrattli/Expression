@@ -39,7 +39,7 @@ from .tagged_union import case, tag
 
 if TYPE_CHECKING:
     from expression.collections.seq import Seq
-    from expression.core.result import Error, Ok
+    from expression.core.result import Error, Ok, Result
 
 
 _TSourceOut = TypeVar("_TSourceOut", covariant=True)
@@ -53,13 +53,80 @@ class Some(PipeMixin, Generic[_TSourceOut]):  # noqa: UP046 - Preserve explicit 
     some: _TSourceOut
     tag: Literal["some"] = tag()
 
-    def default_value(self, value: object) -> _TSourceOut:
+    def unwrap_or(self, value: object) -> _TSourceOut:
         """Return the present value."""
         return self.some
 
-    def default_with(self, getter: Callable[[], object]) -> _TSourceOut:
+    default_value = unwrap_or
+
+    def unwrap_or_else(self, getter: Callable[[], object]) -> _TSourceOut:
         """Return the present value without evaluating the fallback."""
         return self.some
+
+    default_with = unwrap_or_else
+
+    def unwrap(self) -> _TSourceOut:
+        """Return the present value."""
+        return self.some
+
+    def expect(self, message: str) -> _TSourceOut:
+        """Return the present value."""
+        return self.some
+
+    def map_or[TDefault, TResult](self, default: TDefault, mapper: Callable[[_TSourceOut], TResult]) -> TResult:
+        """Transform the present value, ignoring the default."""
+        return mapper(self.some)
+
+    def map_or_else[TDefault, TResult](
+        self, default: Callable[[], TDefault], mapper: Callable[[_TSourceOut], TResult]
+    ) -> TResult:
+        """Transform the present value without evaluating the default factory."""
+        return mapper(self.some)
+
+    def inspect(self, action: Callable[[_TSourceOut], object]) -> Some[_TSourceOut]:
+        """Call the action with the present value, then return this option unchanged."""
+        action(self.some)
+        return self
+
+    def is_some_and(self, predicate: Callable[[_TSourceOut], bool]) -> bool:
+        """Return whether the present value satisfies the predicate."""
+        return predicate(self.some)
+
+    def is_none_or(self, predicate: Callable[[_TSourceOut], bool]) -> bool:
+        """Return whether the present value satisfies the predicate."""
+        return predicate(self.some)
+
+    def zip[T2](self, other: Option[T2]) -> Option[tuple[_TSourceOut, T2]]:
+        """Pair the present value with another present value, or return Nothing."""
+        return other.map(lambda value: (self.some, value))
+
+    def flatten[TInner](self: Some[Option[TInner]]) -> Option[TInner]:
+        """Remove one level of option nesting."""
+        return self.some
+
+    def and_[TOption: Some[object] | Nothing](self, other: TOption) -> TOption:
+        """Return the other option."""
+        return other
+
+    def or_(self, other: Option[object]) -> Some[_TSourceOut]:
+        """Keep the present value."""
+        return self
+
+    or_else = or_
+
+    def xor(self, other: Option[object]) -> Option[_TSourceOut]:
+        """Keep the present value only when the other option is empty."""
+        return self if isinstance(other, Nothing) else NOTHING
+
+    def transpose[TOk, TError](self: Some[Result[TOk, TError]]) -> Result[Option[TOk], TError]:
+        """Turn a present result into a result holding an option."""
+        from expression.core.result import Ok
+
+        match self.some:
+            case Ok(ok=value):
+                return Ok(Some(value))
+            case error:
+                return error
 
     def map[TResult](self, mapper: Callable[[_TSourceOut], TResult]) -> Some[TResult]:
         """Transform the present value."""
@@ -91,13 +158,11 @@ class Some(PipeMixin, Generic[_TSourceOut]):  # noqa: UP046 - Preserve explicit 
         """Apply a function to the unpacked tuple payload."""
         return Some(mapper(*self.some))
 
-    def bind[TOption: Some[object] | Nothing](self, mapper: Callable[[_TSourceOut], TOption]) -> TOption:
+    def and_then[TOption: Some[object] | Nothing](self, mapper: Callable[[_TSourceOut], TOption]) -> TOption:
         """Apply a function returning another option."""
         return mapper(self.some)
 
-    def or_else(self, if_none: Option[object]) -> Some[_TSourceOut]:
-        """Keep the present value."""
-        return self
+    bind = and_then
 
     def or_else_with(self, if_none: Callable[[], Option[object]]) -> Some[_TSourceOut]:
         """Keep the present value without evaluating the fallback."""
@@ -129,17 +194,21 @@ class Some(PipeMixin, Generic[_TSourceOut]):  # noqa: UP046 - Preserve explicit 
         """Return the present value, erasing the option wrapper."""
         return self.some
 
-    def to_result(self, error: object) -> Ok[_TSourceOut]:
+    def ok_or(self, error: object) -> Ok[_TSourceOut]:
         """Return the present value as a successful result."""
         from expression.core.result import Ok
 
         return Ok(self.some)
 
-    def to_result_with(self, error: Callable[[], object]) -> Ok[_TSourceOut]:
+    to_result = ok_or
+
+    def ok_or_else(self, error: Callable[[], object]) -> Ok[_TSourceOut]:
         """Return a successful result without evaluating the error factory."""
         from expression.core.result import Ok
 
         return Ok(self.some)
+
+    to_result_with = ok_or_else
 
     def dict(self) -> builtins.dict[str, object]:
         """Encode a tagged value, preserving None and nested option cases."""
@@ -180,13 +249,73 @@ class Nothing(PipeMixin):
             cls._instance = object.__new__(cls)
         return cls._instance
 
-    def default_value[TResult](self, value: TResult) -> TResult:
+    def unwrap_or[TResult](self, value: TResult) -> TResult:
         """Return the fallback value."""
         return value
 
-    def default_with[TResult](self, getter: Callable[[], TResult]) -> TResult:
+    default_value = unwrap_or
+
+    def unwrap_or_else[TResult](self, getter: Callable[[], TResult]) -> TResult:
         """Evaluate the fallback factory."""
         return getter()
+
+    default_with = unwrap_or_else
+
+    def unwrap(self) -> Never:
+        """Raise ValueError because this option has no payload."""
+        raise ValueError("called `unwrap` on Nothing")
+
+    def expect(self, message: str) -> Never:
+        """Raise ValueError with the supplied message."""
+        raise ValueError(message)
+
+    def map_or[TDefault](self, default: TDefault, mapper: Callable[[Never], object]) -> TDefault:
+        """Return the default without evaluating the mapper."""
+        return default
+
+    def map_or_else[TDefault](self, default: Callable[[], TDefault], mapper: Callable[[Never], object]) -> TDefault:
+        """Evaluate the default factory without evaluating the mapper."""
+        return default()
+
+    def inspect(self, action: Callable[[Never], object]) -> Nothing:
+        """Keep the empty option without calling the action."""
+        return self
+
+    def is_some_and(self, predicate: Callable[[Never], bool]) -> bool:
+        """Return False."""
+        return False
+
+    def is_none_or(self, predicate: Callable[[Never], bool]) -> bool:
+        """Return True."""
+        return True
+
+    def zip(self, other: Option[object]) -> Nothing:
+        """Keep the empty option."""
+        return self
+
+    def flatten(self) -> Nothing:
+        """Keep the empty option."""
+        return self
+
+    def and_(self, other: Option[object]) -> Nothing:
+        """Keep the empty option."""
+        return self
+
+    def or_[TOption: Some[object] | Nothing](self, other: TOption) -> TOption:
+        """Return the other option."""
+        return other
+
+    or_else = or_
+
+    def xor[TOption: Some[object] | Nothing](self, other: TOption) -> TOption:
+        """Return the other option."""
+        return other
+
+    def transpose(self) -> Ok[Nothing]:
+        """Turn the empty option into a successful result holding Nothing."""
+        from expression.core.result import Ok
+
+        return Ok(self)
 
     def map(self, mapper: Callable[[Never], object]) -> Nothing:
         """Keep the empty option without evaluating the mapper."""
@@ -212,13 +341,11 @@ class Nothing(PipeMixin):
         """Keep the empty option without evaluating the mapper."""
         return self
 
-    def bind[TOption: Some[object] | Nothing](self, mapper: Callable[[Never], TOption]) -> Nothing:
+    def and_then[TOption: Some[object] | Nothing](self, mapper: Callable[[Never], TOption]) -> Nothing:
         """Keep the empty option without evaluating the continuation."""
         return self
 
-    def or_else[TOption: Some[object] | Nothing](self, if_none: TOption) -> TOption:
-        """Return the fallback option."""
-        return if_none
+    bind = and_then
 
     def or_else_with[TOption: Some[object] | Nothing](self, if_none: Callable[[], TOption]) -> TOption:
         """Evaluate the fallback option factory."""
@@ -250,17 +377,21 @@ class Nothing(PipeMixin):
         """Return None."""
         return None
 
-    def to_result[TError](self, error: TError) -> Error[TError]:
+    def ok_or[TError](self, error: TError) -> Error[TError]:
         """Return the supplied error as a failed result."""
         from expression.core.result import Error
 
         return Error(error)
 
-    def to_result_with[TError](self, error: Callable[[], TError]) -> Error[TError]:
+    to_result = ok_or
+
+    def ok_or_else[TError](self, error: Callable[[], TError]) -> Error[TError]:
         """Evaluate the error factory and return a failed result."""
         from expression.core.result import Error
 
         return Error(error())
+
+    to_result_with = ok_or_else
 
     def dict(self) -> builtins.dict[str, object]:
         """Encode the empty case with an explicit tag."""
@@ -300,20 +431,32 @@ from ._option_async import (  # noqa: E402
     amap,
 )
 from ._option_sync import (  # noqa: E402
+    and_,
+    and_then,
     apply,
     bind,
     default_arg,
     default_value,
     default_with,
     dict,
+    expect,
     filter,
+    flatten,
+    inspect,
     is_none,
+    is_none_or,
     is_some,
+    is_some_and,
     map,
     map2,
+    map_or,
+    map_or_else,
     of_obj,
     of_optional,
     of_result,
+    ok_or,
+    ok_or_else,
+    or_,
     or_else,
     or_else_with,
     starmap,
@@ -322,6 +465,12 @@ from ._option_sync import (  # noqa: E402
     to_result,
     to_result_with,
     to_seq,
+    transpose,
+    unwrap,
+    unwrap_or,
+    unwrap_or_else,
+    xor,
+    zip,
 )
 
 
@@ -347,20 +496,32 @@ __all__ = [
     "Some",
     "abind",
     "amap",
+    "and_",
+    "and_then",
     "apply",
     "bind",
     "default_arg",
     "default_value",
     "default_with",
     "dict",
+    "expect",
     "filter",
+    "flatten",
+    "inspect",
     "is_none",
+    "is_none_or",
     "is_some",
+    "is_some_and",
     "map",
     "map2",
+    "map_or",
+    "map_or_else",
     "of_obj",
     "of_optional",
     "of_result",
+    "ok_or",
+    "ok_or_else",
+    "or_",
     "or_else",
     "or_else_with",
     "starmap",
@@ -369,6 +530,12 @@ __all__ = [
     "to_result",
     "to_result_with",
     "to_seq",
+    "transpose",
+    "unwrap",
+    "unwrap_or",
+    "unwrap_or_else",
+    "xor",
+    "zip",
 ]
 
 
